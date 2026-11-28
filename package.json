@@ -1,0 +1,21 @@
+{
+  "name": "cardmaker-ai",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Карточка AI — приложение для создания карточек товаров",
+  "scripts": {
+    "start": "node server/index.js",
+    "cap:add:android": "cap add android",
+    "cap:sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
+  }
+}

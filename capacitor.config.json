@@ -1,0 +1,6 @@
+{
+  "appId": "ru.cardmaker.ai",
+  "appName": "Карточка AI",
+  "webDir": "web",
+  "bundledWebRuntime": false
+}
