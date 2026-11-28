@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карточка AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5fa;color:#202538;font-family:Arial,sans-serif}
+header{background:#252b49;color:white;padding:22px;text-align:center}
+main{max-width:650px;margin:20px auto;padding:16px}
+.card{background:white;border-radius:16px;padding:20px;box-shadow:0 4px 18px #0001}
+label{display:block;font-weight:bold;margin:15px 0 6px}
+input,textarea,select{width:100%;padding:12px;border:1px solid #ccd1df;border-radius:9px;font-size:16px}
+textarea{min-height:90px}
+button{border:0;border-radius:9px;padding:13px 16px;font-size:15px;font-weight:bold;cursor:pointer;margin:8px 5px 0 0}
+.primary{background:#5865d9;color:white}
+.secondary{background:#e9ecf8;color:#293052}
+#result{white-space:pre-wrap;line-height:1.5;margin-top:15px}
+.item{padding:10px;border-bottom:1px solid #eee}
+</style>
+</head>
+<body>
+<header><h1>Карточка AI</h1><div>Создание карточек товаров</div></header>
+<main>
+<section class="card">
+<label>Маркетплейс</label>
+<select id="market"><option>Wildberries</option><option>Ozon</option><option>Avito</option></select>
+<label>Название товара *</label>
+<input id="name" placeholder="Например, беспроводные наушники">
+<label>Категория</label>
+<input id="category" placeholder="Электроника">
+<label>Бренд</label>
+<input id="brand" placeholder="Название бренда">
+<label>Характеристики</label>
+<textarea id="features" placeholder="Цвет, размер, материал и другие характеристики"></textarea>
+<label>Целевая аудитория</label>
+<input id="audience" placeholder="Для кого этот товар">
+<label>Ключевые слова</label>
+<input id="keywords" placeholder="Ключевые запросы">
+<label>Фотография товара</label>
+<input id="photo" type="file" accept="image/*">
+<img id="preview" style="display:none;max-width:100%;margin-top:12px;border-radius:10px">
+<button class="primary" id="generate">Создать карточку</button>
+<button class="secondary" id="analyze">Анализ фото</button>
+<button class="secondary" id="clear">Очистить</button>
+<div id="status"></div>
+<div id="result"></div>
+<button class="secondary" id="copy" hidden>Копировать</button>
+<button class="secondary" id="export" hidden>Скачать TXT</button>
+</section>
+<section class="card" style="margin-top:18px">
+<h3>История карточек</h3>
+<div id="history"></div>
+<button class="secondary" id="clearHistory">Очистить историю</button>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let currentText='';
+let historyItems=JSON.parse(localStorage.getItem('cardHistory')||'[]');
+
+function fields(){
+ return {
+  market:$('market').value,
+  name:$('name').value.trim(),
+  category:$('category').value.trim(),
+  brand:$('brand').value.trim(),
+  features:$('features').value.trim(),
+  audience:$('audience').value.trim(),
+  keywords:$('keywords').value.trim()
+ };
+}
+function show(text){
+ currentText=text;
+ $('result').textContent=text;
+ $('copy').hidden=false;
+ $('export').hidden=false;
+ $('status').textContent='';
+}
+function saveHistory(text){
+ historyItems.unshift({text, date:new Date().toLocaleString('ru-RU')});
+ historyItems=historyItems.slice(0,30);
+ localStorage.setItem('cardHistory',JSON.stringify(historyItems));
+ renderHistory();
+}
+function renderHistory(){
+ $('history').innerHTML='';
+ historyItems.forEach((item,index)=>{
+  const div=document.createElement('div');
+  div.className='item';
+  const title=document.createElement('div');
+  title.textContent=item.date;
+  const open=document.createElement('button');
+  open.className='secondary';
+  open.textContent='Открыть';
+  open.onclick=()=>show(item.text);
+  const del=document.createElement('button');
+  del.className='secondary';
+  del.textContent='Удалить';
+  del.onclick=()=>{
+   historyItems.splice(index,1);
+   localStorage.setItem('cardHistory',JSON.stringify(historyItems));
+   renderHistory();
+  };
+  div.append(title,open,del);
+  $('history').append(div);
+ });
+}
+$('generate').onclick=async()=>{
+ const p=fields();
+ if(!p.name){$('status').textContent='Укажите название товара';return}
+ $('status').textContent='Создаю карточку...';
+ try{
+  const r=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.error||'Ошибка сервера');
+  show(d.text);
+ }catch(e){
+  show('ЧЕРНОВИК КАРТОЧКИ\n\nНазвание: '+p.name+
+  '\nКатегория: '+p.category+
+  '\nБренд: '+p.brand+
+  '\n\nОписание:\n'+(p.features||p.name)+
+  '\n\nПреимущества:\n'+(p.features||'Добавьте характеристики товара')+
+  '\n\nSEO-ключи:\n'+(p.keywords||p.name)+
+  '\n\nДля полноценной AI-генерации подключите сервер.\nОшибка: '+e.message);
+ }
+ saveHistory(currentText);
+};
+$('photo').onchange=()=>{
+ const file=$('photo').files[0];
+ if(!file)return;
+ if(file.size>8*1024*1024){$('status').textContent='Фото должно быть меньше 8 МБ';return}
+ $('preview').src=URL.createObjectURL(file);
+ $('preview').style.display='block';
+};
+$('analyze').onclick=async()=>{
+ const file=$('photo').files[0];
+ if(!file){$('status').textContent='Сначала выберите фото';return}
+ const reader=new FileReader();
+ reader.onload=async()=>{
+  $('status').textContent='Анализирую фото...';
+  try{
+   const r=await fetch('/api/analyze-image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...fields(),image:reader.result})});
+   const d=await r.json();
+   if(!r.ok)throw new Error(d.error||'Ошибка сервера');
+   show(d.analysis);
+  }catch(e){$('status').textContent='Не удалось выполнить AI-анализ: '+e.message}
+ };
+ reader.readAsDataURL(file);
+};
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(currentText);$('status').textContent='Скопировано'}
+ catch(e){$('status').textContent='Не удалось скопировать'}
+};
+$('export').onclick=()=>{
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([currentText],{type:'text/plain;charset=utf-8'}));
+ a.download='card.txt';a.click();URL.revokeObjectURL(a.href);
+};
+$('clear').onclick=()=>{
+ ['name','category','brand','features','audience','keywords'].forEach(id=>$(id).value='');
+ $('result').textContent='';$('status').textContent='';
+ $('photo').value='';$('preview').style.display='none';
+ $('copy').hidden=true;$('export').hidden=true;
+};
+$('clearHistory').onclick=()=>{
+ if(confirm('Удалить всю историю?')){
+  historyItems=[];localStorage.removeItem('cardHistory');renderHistory();
+ }
+};
+renderHistory();
+</script>
+</body>
+</html>
