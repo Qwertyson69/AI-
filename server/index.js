@@ -5,6 +5,13 @@ const cors = require('cors');
 const crypto = require('crypto');
 
 const app = express();
+const path = require('path');
+
+app.use(express.static(path.join(__dirname, '../web')));
+
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, '../web/index.html'));
+});
 app.use(cors());
 app.use(express.json({ limit: '20mb' }));
 
