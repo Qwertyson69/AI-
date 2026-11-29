@@ -113,7 +113,7 @@ $('generate').onclick=async()=>{
  if(!p.name){$('status').textContent='Укажите название товара';return}
  $('status').textContent='Создаю карточку...';
  try{
-  const r=await fetch(${API_BASE}/api/generate``,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});
+  const r=await fetch(${API_BASE}/api/generate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});
   const d=await r.json();
   if(!r.ok)throw new Error(d.error||'Ошибка сервера');
   show(d.text);
