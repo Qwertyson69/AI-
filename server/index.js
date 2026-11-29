@@ -194,8 +194,8 @@ app.post('/api/analyze-image', async (req, res) => {
       throw new Error(`Не удалось загрузить фото в GigaChat (${uploadResponse.status}). ${details}`.trim());
     }
 
-    const analysis = await askAI      }
-    ], 'GigaChat-2-Pro');
+        const analysis = await askAI([
+      {
         role: 'user',
         content: [
           `Проанализируй фотографию товара для маркетплейса ${p.market || 'не указан'}.`,
@@ -207,7 +207,7 @@ app.post('/api/analyze-image', async (req, res) => {
         ].join(' '),
         attachments: [uploadData.id]
       }
-    ]);
+    ], 'GigaChat-2-Pro');
 
     res.json({ analysis });
   } catch (error) {
