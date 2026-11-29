@@ -85,12 +85,12 @@ async function gigachatRequest(path, options = {}) {
   return response;
 }
 
-async function askAI(messages) {
+async function askAI(messages, model = GIGACHAT_MODEL) {
   const response = await gigachatRequest('/chat/completions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model: GIGACHAT_MODEL,
+      model,
       messages,
       temperature: 0.65,
       stream: false
@@ -194,8 +194,8 @@ app.post('/api/analyze-image', async (req, res) => {
       throw new Error(`Не удалось загрузить фото в GigaChat (${uploadResponse.status}). ${details}`.trim());
     }
 
-    const analysis = await askAI([
-      {
+    const analysis = await askAI      }
+    ], 'GigaChat-2-Pro');
         role: 'user',
         content: [
           `Проанализируй фотографию товара для маркетплейса ${p.market || 'не указан'}.`,
