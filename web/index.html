@@ -142,7 +142,7 @@ $('analyze').onclick=async()=>{
  reader.onload=async()=>{
   $('status').textContent='Анализирую фото...';
   try{
-   const r=await fetch(`${API_BASE}/api/analyze-image`{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...fields(),image:reader.result})});
+   const r=await fetch(`${API_BASE}/api/analyze-image`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...fields(),image:reader.result})});
    const d=await r.json();
    if(!r.ok)throw new Error(d.error||'Ошибка сервера');
    show(d.analysis);
