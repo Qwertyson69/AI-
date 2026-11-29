@@ -2,77 +2,222 @@ require('dotenv').config();
 
 const express = require('express');
 const cors = require('cors');
+const crypto = require('crypto');
 
 const app = express();
 app.use(cors());
-app.use(express.json({ limit: '12mb' }));
+app.use(express.json({ limit: '20mb' }));
 
 const PORT = Number(process.env.PORT || 3000);
-const API_KEY = process.env.AI_API_KEY;
-const BASE_URL = (process.env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
-const MODEL = process.env.AI_MODEL || 'gpt-4o-mini';
+const GIGACHAT_AUTH_KEY = process.env.GIGACHAT_AUTH_KEY;
+const GIGACHAT_SCOPE = process.env.GIGACHAT_SCOPE || 'GIGACHAT_API_PERS';
+const GIGACHAT_MODEL = process.env.GIGACHAT_MODEL || 'GigaChat';
+
+const OAUTH_URL = 'https://ngw.devices.sberbank.ru:9443/api/v2/oauth';
+const API_BASE_URL = 'https://api.giga.chat/v1';
+
+let cachedToken = null;
+let tokenExpiresAt = 0;
 
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, aiConfigured: Boolean(API_KEY) });
+  res.json({
+    ok: true,
+    provider: 'gigachat',
+    aiConfigured: Boolean(GIGACHAT_AUTH_KEY)
+  });
 });
 
-async function askAI(messages) {
-  if (!API_KEY) throw new Error('На сервере не настроен AI_API_KEY');
-  const response = await fetch(`${BASE_URL}/chat/completions`, {
+async function getAccessToken() {
+  if (!GIGACHAT_AUTH_KEY) {
+    throw new Error('На сервере не задан GIGACHAT_AUTH_KEY');
+  }
+
+  if (cachedToken && Date.now() < tokenExpiresAt - 60_000) {
+    return cachedToken;
+  }
+
+  const response = await fetch(OAUTH_URL, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${API_KEY}`,
-      'Content-Type': 'application/json'
+      Authorization: `Basic ${GIGACHAT_AUTH_KEY}`,
+      'Content-Type': 'application/x-www-form-urlencoded',
+      Accept: 'application/json',
+      RqUID: crypto.randomUUID()
     },
-    body: JSON.stringify({ model: MODEL, messages, temperature: 0.65 })
+    body: new URLSearchParams({ scope: GIGACHAT_SCOPE })
   });
+
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error?.message || `Ошибка AI-провайдера: ${response.status}`);
-  return data.choices?.[0]?.message?.content || '';
+
+  if (!response.ok || !data.access_token) {
+    const details = data.message || data.error_description || data.error || '';
+    throw new Error(`Не удалось получить токен GigaChat (${response.status}). ${details}`.trim());
+  }
+
+  cachedToken = data.access_token;
+
+  // В ответе GigaChat expires_at передаётся Unix-временем в секундах.
+  const rawExpiry = Number(data.expires_at);
+  tokenExpiresAt = rawExpiry
+    ? (rawExpiry < 10_000_000_000 ? rawExpiry * 1000 : rawExpiry)
+    : Date.now() + 29 * 60 * 1000;
+
+  return cachedToken;
+}
+
+async function gigachatRequest(path, options = {}) {
+  const token = await getAccessToken();
+
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/json',
+      ...(options.headers || {})
+    }
+  });
+
+  if (response.status === 401) {
+    cachedToken = null;
+    tokenExpiresAt = 0;
+  }
+
+  return response;
+}
+
+async function askAI(messages) {
+  const response = await gigachatRequest('/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: GIGACHAT_MODEL,
+      messages,
+      temperature: 0.65,
+      stream: false
+    })
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    const details = data.message || data.error?.message || data.error_description || '';
+    throw new Error(`Ошибка GigaChat (${response.status}). ${details}`.trim());
+  }
+
+  const answer = data.choices?.[0]?.message?.content;
+  if (!answer) throw new Error('GigaChat вернул пустой ответ');
+
+  return answer;
 }
 
 app.post('/api/generate', async (req, res) => {
   try {
     const p = req.body || {};
-    if (!String(p.name || '').trim()) return res.status(400).json({ error: 'Укажите название товара' });
-    const prompt = [
-      `Площадка: ${p.market || 'не указана'}`,
-      `Название: ${p.name}`,
+
+    if (!String(p.name || '').trim()) {
+      return res.status(400).json({ error: 'Укажите название товара' });
+    }
+
+    const productInfo = [
+      `Маркетплейс: ${p.market || 'не указан'}`,
+      `Название товара: ${p.name}`,
       `Категория: ${p.category || 'не указана'}`,
       `Бренд: ${p.brand || 'не указан'}`,
       `Характеристики: ${p.features || 'не указаны'}`,
-      `Аудитория: ${p.audience || 'не указана'}`,
-      `Ключевые слова: ${p.keywords || 'подбери релевантные'}`,
-      `Стиль: ${p.tone || 'универсальный'}`,
-      `Объём: ${p.length || 'стандартный'}`
+      `Целевая аудитория: ${p.audience || 'не указана'}`,
+      `Ключевые слова: ${p.keywords || 'подбери самостоятельно'}`
     ].join('\n');
+
     const text = await askAI([
-      { role: 'system', content: 'Ты профессиональный SEO-копирайтер маркетплейсов. Пиши на русском. Не выдумывай характеристики и комплектацию. Дай готовые название, описание, преимущества и SEO-ключи.' },
-      { role: 'user', content: prompt }
+      {
+        role: 'system',
+        content: [
+          'Ты профессиональный SEO-копирайтер маркетплейсов Wildberries, Ozon и Avito.',
+          'Пиши грамотным естественным русским языком.',
+          'Не выдумывай характеристики, материалы, размеры, комплектацию, гарантии и свойства товара.',
+          'Используй только сведения, которые сообщил пользователь.',
+          'Если данных не хватает, не заполняй пробелы догадками.',
+          'Подготовь готовую карточку со следующими разделами:',
+          '1. SEO-название товара.',
+          '2. Продающее описание.',
+          '3. Основные преимущества списком.',
+          '4. Характеристики — только известные.',
+          '5. Поисковые ключевые слова.',
+          'Учитывай особенности выбранного маркетплейса. Не обещай невозможного и не используй спам ключевыми словами.'
+        ].join(' ')
+      },
+      { role: 'user', content: productInfo }
     ]);
+
     res.json({ text });
-  } catch (e) {
-    res.status(500).json({ error: e.message || 'Не удалось создать карточку' });
+  } catch (error) {
+    console.error('Ошибка генерации карточки:', error.message);
+    res.status(502).json({
+      error: error.message || 'Не удалось создать карточку через GigaChat'
+    });
   }
 });
 
 app.post('/api/analyze-image', async (req, res) => {
   try {
     const { image, ...p } = req.body || {};
-    if (!image || typeof image !== 'string' || !image.startsWith('data:image/')) {
-      return res.status(400).json({ error: 'Выберите изображение в формате JPG, PNG или WebP' });
+
+    if (typeof image !== 'string' || !image.startsWith('data:image/')) {
+      return res.status(400).json({ error: 'Выберите изображение JPG, PNG или WebP' });
     }
-    const analysis = await askAI([{
-      role: 'user',
-      content: [
-        { type: 'text', text: `Проанализируй фото товара для карточки маркетплейса ${p.market || ''}. Название: ${p.name || 'не указано'}. Опиши только то, что действительно видно. Не угадывай скрытые характеристики. Ответ на русском.` },
-        { type: 'image_url', image_url: { url: image } }
-      ]
-    }]);
+
+    const match = image.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+    if (!match) {
+      return res.status(400).json({ error: 'Не удалось прочитать изображение. Используйте JPG, PNG или WebP.' });
+    }
+
+    const mimeType = match[1];
+    const buffer = Buffer.from(match[2], 'base64');
+
+    if (buffer.length > 15 * 1024 * 1024) {
+      return res.status(413).json({ error: 'Фото должно быть меньше 15 МБ' });
+    }
+
+    const extension = mimeType === 'image/png' ? 'png' : mimeType === 'image/webp' ? 'webp' : 'jpg';
+    const form = new FormData();
+    form.append('file', new Blob([buffer], { type: mimeType }), `product.${extension}`);
+    form.append('purpose', 'general');
+
+    const uploadResponse = await gigachatRequest('/files', {
+      method: 'POST',
+      body: form
+    });
+
+    const uploadData = await uploadResponse.json().catch(() => ({}));
+    if (!uploadResponse.ok || !uploadData.id) {
+      const details = uploadData.message || uploadData.error?.message || '';
+      throw new Error(`Не удалось загрузить фото в GigaChat (${uploadResponse.status}). ${details}`.trim());
+    }
+
+    const analysis = await askAI([
+      {
+        role: 'user',
+        content: [
+          `Проанализируй фотографию товара для маркетплейса ${p.market || 'не указан'}.`,
+          `Название товара: ${p.name || 'не указано'}.`,
+          'Опиши только то, что действительно видно на фотографии.',
+          'Не угадывай бренд, материал, размеры, состав и скрытые характеристики.',
+          'Отдельно перечисли видимые особенности, цвет, форму, комплектацию (только если она видна) и идеи для описания карточки.',
+          'Ответ дай на русском языке.'
+        ].join(' '),
+        attachments: [uploadData.id]
+      }
+    ]);
+
     res.json({ analysis });
-  } catch (e) {
-    res.status(500).json({ error: e.message || 'Не удалось проанализировать фото' });
+  } catch (error) {
+    console.error('Ошибка анализа фото:', error.message);
+    res.status(502).json({
+      error: error.message || 'Не удалось проанализировать фотографию через GigaChat'
+    });
   }
 });
 
-app.listen(PORT, () => console.log(`Cardmaker AI server listening on ${PORT}`));
+app.listen(PORT, () => {
+  console.log(`Cardmaker AI server listening on port ${PORT}`);
+});
