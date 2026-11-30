@@ -26,7 +26,12 @@ const API_BASE_URL = 'https://api.giga.chat/v1';
 let cachedToken = null;
 let tokenExpiresAt = 0;
 
-app.get('/api/health', (_req, res) => {
+app.get('/api/config', (_req, res) => {
+  res.json({
+    supabaseUrl: process.env.SUPABASE_URL || '',
+    supabaseAnonKey: process.env.SUPABASE_ANON_KEY || ''
+  });
+});app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     provider: 'gigachat',
