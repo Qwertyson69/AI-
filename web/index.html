@@ -249,7 +249,27 @@ body {
 <div id="history"></div>
 <button class="secondary" id="clearHistory">Очистить историю</button>
 </section>
-</main>
+<section class="card" id="profile" style="margin-top:18px">
+  <h3>👤 Личный кабинет</h3>
+
+  <div style="background:#0d1428;padding:18px;border-radius:14px;margin-top:15px">
+    <div style="font-size:13px;color:#aeb8df">Ваш аккаунт</div>
+    <div style="font-size:20px;font-weight:bold;margin-top:6px">
+      Гость
+    </div>
+  </div>
+
+  <div style="background:#0d1428;padding:18px;border-radius:14px;margin-top:12px">
+    <div style="color:#aeb8df;font-size:13px">Текущий тариф</div>
+    <div style="font-size:20px;font-weight:bold;margin-top:6px">
+      Бесплатный
+    </div>
+  </div>
+
+  <button class="primary" onclick="alert('Регистрация скоро появится!')">
+    Создать аккаунт
+  </button>
+</section></main>
  <nav class="bottom-nav">
   <button onclick="window.scrollTo({top:0,behavior:'smooth'})">
     🏠<span>Главная</span>
@@ -260,9 +280,9 @@ body {
   <button onclick="document.getElementById('history').scrollIntoView({behavior:'smooth'})">
     📚<span>История</span>
   </button>
-  <button onclick="alert('Личный кабинет скоро появится!')">
+  <button onclick="document.getElementById('profile').scrollIntoView({behavior:'smooth'})">
     👤<span>Профиль</span>
-  </button>
+</button>
 </nav>
 <script>
  const API_BASE='https://cardmaker-ai.onrender.com';
