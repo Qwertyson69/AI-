@@ -173,7 +173,29 @@ h3 {
     border-radius: 18px;
   }
 }
-.bottom-nav {
+.page {
+  display: none;
+  animation: pageFade .25s ease;
+}
+
+.page.active {
+  display: block;
+}
+
+@keyframes pageFade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.bottom-nav button.active {
+  color: #929dff;
+}.bottom-nav {
   position: fixed;
   bottom: 0;
   left: 0;
@@ -217,7 +239,13 @@ body {
 </head>
 <body>
 <header><h1>Карточка AI</h1><div>Создание карточек товаров</div></header>
-<main>
+<main><section class="page active" id="home">
+  <div class="card">
+    <h2>Добро пожаловать в Карточка AI</h2>
+    <p style="color:#aeb8df">Создавайте продающие карточки товаров для маркетплейсов с помощью искусственного интеллекта.</p>
+    <button class="primary" onclick="showPage('create')">✨ Создать карточку</button>
+  </div>
+</section><section class="page" id="create">
 <section class="card">
 <label>Маркетплейс</label>
 <select id="market"><option>Wildberries</option><option>Ozon</option><option>Avito</option></select>
@@ -244,12 +272,12 @@ body {
 <button class="secondary" id="copy" hidden>Копировать</button>
 <button class="secondary" id="export" hidden>Скачать TXT</button>
 </section>
-<section class="card" style="margin-top:18px">
+</section><section class="page" id="history">
 <h3>История карточек</h3>
 <div id="history"></div>
 <button class="secondary" id="clearHistory">Очистить историю</button>
 </section>
-<section class="card" id="profile" style="margin-top:18px">
+</section><section class="card" id="profile" style="margin-top:18px">
   <h3>👤 Личный кабинет</h3>
 
   <div style="background:#0d1428;padding:18px;border-radius:14px;margin-top:15px">
