@@ -173,7 +173,47 @@ h3 {
     border-radius: 18px;
   }
 }
-</style>
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 10px 5px calc(10px + env(safe-area-inset-bottom));
+  background: #151c32;
+  border-top: 1px solid #ffffff20;
+  box-shadow: 0 -5px 25px #0005;
+  z-index: 1000;
+}
+
+.bottom-nav button {
+  background: transparent;
+  color: #aeb8df;
+  border: 0;
+  margin: 0;
+  padding: 5px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  font-size: 21px;
+}
+
+.bottom-nav button span {
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.bottom-nav button:active {
+  color: #929dff;
+  transform: scale(.94);
+}
+
+body {
+  padding-bottom: 90px;
+}</style>
 </head>
 <body>
 <header><h1>Карточка AI</h1><div>Создание карточек товаров</div></header>
@@ -210,6 +250,20 @@ h3 {
 <button class="secondary" id="clearHistory">Очистить историю</button>
 </section>
 </main>
+ <nav class="bottom-nav">
+  <button onclick="window.scrollTo({top:0,behavior:'smooth'})">
+    🏠<span>Главная</span>
+  </button>
+  <button onclick="document.getElementById('name').focus();window.scrollTo({top:0,behavior:'smooth'})">
+    ✨<span>Создать</span>
+  </button>
+  <button onclick="document.getElementById('history').scrollIntoView({behavior:'smooth'})">
+    📚<span>История</span>
+  </button>
+  <button onclick="alert('Личный кабинет скоро появится!')">
+    👤<span>Профиль</span>
+  </button>
+</nav>
 <script>
  const API_BASE='https://cardmaker-ai.onrender.com';
 const $=id=>document.getElementById(id);
