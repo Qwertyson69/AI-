@@ -509,7 +509,8 @@ $('signOutBtn').onclick = async () => {
   if (!supabaseClient) return;
   const { error } = await supabaseClient.auth.signOut();
   $('authStatus').textContent = error ? error.message : 'Вы вышли из аккаунта';
-};renderHistory();
+};
+ renderHistory();
 </script>
 </body>
 </html>
