@@ -299,19 +299,19 @@ body {
   </button>
 </section></main>
  <nav class="bottom-nav">
-  <button onclick="window.scrollTo({top:0,behavior:'smooth'})">
+  <button class="active" onclick="showPage('home')">
     🏠<span>Главная</span>
   </button>
-  <button onclick="document.getElementById('name').focus();window.scrollTo({top:0,behavior:'smooth'})">
+  <button onclick="showPage('create')">
     ✨<span>Создать</span>
   </button>
-  <button onclick="document.getElementById('history').scrollIntoView({behavior:'smooth'})">
+  <button onclick="showPage('historyPage')">
     📚<span>История</span>
   </button>
-  <button onclick="document.getElementById('profile').scrollIntoView({behavior:'smooth'})">
+  <button onclick="showPage('profile')">
     👤<span>Профиль</span>
-</button>
-</nav>
+  </button>
+ </nav>
 <script>
  const API_BASE='https://cardmaker-ai.onrender.com';
 const $=id=>document.getElementById(id);
