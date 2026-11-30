@@ -280,24 +280,29 @@ body {
 <section class="page" id="profile">
   <h3>👤 Личный кабинет</h3>
 
-  <div style="background:#0d1428;padding:18px;border-radius:14px;margin-top:15px">
-    <div style="font-size:13px;color:#aeb8df">Ваш аккаунт</div>
-    <div style="font-size:20px;font-weight:bold;margin-top:6px">
-      Гость
-    </div>
+  <div class="card">
+    <h3>Вход или регистрация</h3>
+
+    <label>Email</label>
+    <input id="authEmail" type="email" placeholder="Введите email">
+
+    <label>Пароль</label>
+    <input id="authPassword" type="password" placeholder="Введите пароль">
+
+    <button class="primary" id="signUpBtn">Создать аккаунт</button>
+    <button class="secondary" id="signInBtn">Войти</button>
+
+    <div id="authStatus"></div>
   </div>
 
-  <div style="background:#0d1428;padding:18px;border-radius:14px;margin-top:12px">
-    <div style="color:#aeb8df;font-size:13px">Текущий тариф</div>
-    <div style="font-size:20px;font-weight:bold;margin-top:6px">
-      Бесплатный
-    </div>
+  <div class="card" id="accountInfo" style="display:none">
+    <h3>Мой аккаунт</h3>
+    <div id="accountEmail"></div>
+    <p>Тариф: Бесплатный</p>
+    <button class="secondary" id="signOutBtn">Выйти</button>
   </div>
-
-  <button class="primary" onclick="alert('Регистрация скоро появится!')">
-    Создать аккаунт
-  </button>
-</section></main>
+</section>
+</main>
  <nav class="bottom-nav">
   <button class="active" onclick="showPage('home', this)">
     🏠<span>Главная</span>
