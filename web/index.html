@@ -330,18 +330,6 @@ let historyItems=JSON.parse(localStorage.getItem('cardHistory')||'[]');function 
   if(button) button.classList.add('active');
 
   window.scrollTo({top:0,behavior:'smooth'});
-}{
-  document.querySelectorAll('.page').forEach(page=>{
-    page.classList.remove('active');
-  });
-
-  document.getElementById(pageId).classList.add('active');
-
-  document.querySelectorAll('.bottom-nav button').forEach(button=>{
-    button.classList.remove('active');
-  });
-
-  window.scrollTo({top:0,behavior:'smooth'});
 }
 
 function fields(){
