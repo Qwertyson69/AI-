@@ -482,7 +482,34 @@ $('clearHistory').onclick=()=>{
   historyItems=[];localStorage.removeItem('cardHistory');renderHistory();
  }
 };
-renderHistory();
+$('signUpBtn').onclick = async () => {
+  if (!supabaseClient) return;
+  const email = $('authEmail').value.trim();
+  const password = $('authPassword').value;
+
+  if (!email || password.length < 6) {
+    $('authStatus').textContent = 'Введите email и пароль минимум из 6 символов';
+    return;
+  }
+
+  const { error } = await supabaseClient.auth.signUp({ email, password });
+  $('authStatus').textContent = error ? error.message : 'Регистрация успешна!';
+};
+
+$('signInBtn').onclick = async () => {
+  if (!supabaseClient) return;
+  const email = $('authEmail').value.trim();
+  const password = $('authPassword').value;
+
+  const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+  $('authStatus').textContent = error ? error.message : 'Вход выполнен!';
+};
+
+$('signOutBtn').onclick = async () => {
+  if (!supabaseClient) return;
+  const { error } = await supabaseClient.auth.signOut();
+  $('authStatus').textContent = error ? error.message : 'Вы вышли из аккаунта';
+};renderHistory();
 </script>
 </body>
 </html>
