@@ -335,7 +335,8 @@ let historyItems=JSON.parse(localStorage.getItem('cardHistory')||'[]');function 
   if(button) button.classList.add('active');
 
   window.scrollTo({top:0,behavior:'smooth'});
-}let supabaseClient = null;
+}
+ let supabaseClient = null;
 
 function updateAuthUI(session) {
   $('authForm').style.display = session ? 'none' : 'block';
