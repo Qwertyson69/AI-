@@ -335,6 +335,41 @@ let historyItems=JSON.parse(localStorage.getItem('cardHistory')||'[]');function 
   if(button) button.classList.add('active');
 
   window.scrollTo({top:0,behavior:'smooth'});
+}let supabaseClient = null;
+
+function updateAuthUI(session) {
+  $('authForm').style.display = session ? 'none' : 'block';
+  $('accountInfo').style.display = session ? 'block' : 'none';
+
+  if (session) {
+    $('accountEmail').textContent = session.user.email || 'Пользователь';
+  }
+}
+
+async function initSupabase() {
+  try {
+    const response = await fetch(`${API_BASE}/api/config`);
+    const config = await response.json();
+
+    if (!config.supabaseUrl || !config.supabaseAnonKey || !window.supabase) {
+      throw new Error('Не удалось подключиться к Supabase');
+    }
+
+    supabaseClient = window.supabase.createClient(
+      config.supabaseUrl,
+      config.supabaseAnonKey
+    );
+
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    updateAuthUI(session);
+
+    supabaseClient.auth.onAuthStateChange((_event, session) => {
+      updateAuthUI(session);
+    });
+
+  } catch (error) {
+    $('authStatus').textContent = error.message;
+  }
 }
 
 function fields(){
