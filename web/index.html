@@ -2,7 +2,11 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#171f3d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Карточка AI</title>
 <style>
 *{box-sizing:border-box}
@@ -19,6 +23,7 @@ textarea{min-height:105px;resize:vertical}
 input::placeholder,textarea::placeholder{color:#77819f}
 button{border:0;border-radius:12px;padding:15px 18px;font-size:15px;font-weight:700;cursor:pointer;margin:12px 5px 0 0;transition:transform .2s,opacity .2s}
 button:active{transform:scale(.97)}
+button:disabled{opacity:.6;cursor:not-allowed}
 .primary{background:linear-gradient(135deg,#6675ff,#8b5cf6);color:white;width:100%;box-shadow:0 7px 20px #6675ff35}
 .secondary{background:#293451;color:#e2e8ff}
 #status{color:#a5b4fc;margin-top:15px;font-size:14px}
@@ -27,6 +32,8 @@ button:active{transform:scale(.97)}
 h3{margin-top:0;font-size:20px}
 #preview{display:block;max-width:100%;margin-top:14px;border-radius:14px;border:1px solid #ffffff20}
 #photo{padding:12px}
+#historyStatus{color:#fca5a5;font-size:13px;margin-bottom:10px;min-height:1em}
+#authStatus{color:#a5b4fc;margin-top:15px;font-size:14px;text-align:center;min-height:1em}
 .page{display:none;animation:pageFade .25s ease}
 .page.active{display:block}
 @keyframes pageFade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
@@ -80,6 +87,7 @@ h3{margin-top:0;font-size:20px}
 
 <section class="page" id="historyPage">
 <h3>История карточек</h3>
+<div id="historyStatus"></div>
 <div id="history"></div>
 <button class="secondary" id="clearHistory">Очистить историю</button>
 </section>
@@ -89,12 +97,11 @@ h3{margin-top:0;font-size:20px}
 <div class="card" id="authForm">
 <h3>Вход или регистрация</h3>
 <label>Email</label>
-<input id="authEmail" type="email" placeholder="Введите email">
+<input id="authEmail" type="email" placeholder="Введите email" autocomplete="email">
 <label>Пароль</label>
-<input id="authPassword" type="password" placeholder="Введите пароль">
+<input id="authPassword" type="password" placeholder="Минимум 8 символов" autocomplete="current-password">
 <button class="primary" id="signUpBtn">Создать аккаунт</button>
 <button class="secondary" id="signInBtn">Войти</button>
-<div id="authStatus"></div>
 </div>
 <div class="card" id="accountInfo" style="display:none">
 <h3>Мой аккаунт</h3>
@@ -102,6 +109,7 @@ h3{margin-top:0;font-size:20px}
 <p>Тариф: Бесплатный</p>
 <button class="secondary" id="signOutBtn">Выйти</button>
 </div>
+<div id="authStatus"></div>
 </section>
 </main>
 
@@ -114,412 +122,515 @@ h3{margin-top:0;font-size:20px}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const API_BASE='https://cardmaker-ai.onrender.com';
-const $=id=>document.getElementById(id);
+const API_BASE = 'https://cardmaker-ai.onrender.com';
+const $ = id => document.getElementById(id);
 
-let currentText='';
-let historyItems=[];
+let currentText = '';
+let historyItems = [];
+let supabaseClient = null;
+let currentBlobUrl = null;
+let isGenerating = false;
+let isAnalyzing = false;
+let migrationRunning = false;
 
-try{
-historyItems=JSON.parse(localStorage.getItem('cardHistory')||'[]');
-}catch(e){
-historyItems=[];
+try {
+  historyItems = JSON.parse(localStorage.getItem('cardHistory') || '[]');
+} catch(e) {
+  historyItems = [];
 }
 
-let supabaseClient=null;
-
-function showPage(pageId,button){
-document.querySelectorAll('.page').forEach(page=>page.classList.remove('active'));
-$(pageId).classList.add('active');
-
-document.querySelectorAll('.bottom-nav button').forEach(btn=>btn.classList.remove('active'));
-
-if(button)button.classList.add('active');
-
-window.scrollTo({top:0,behavior:'smooth'});
-}
-
-function updateAuthUI(session){
-$('authForm').style.display=session?'none':'block';
-$('accountInfo').style.display=session?'block':'none';
-
-if(session){
-$('accountEmail').textContent=session.user.email||'Пользователь';
-}
-}
-
-function renderHistory(){
-$('history').innerHTML='';
-
-if(!historyItems.length){
-$('history').textContent='Пока нет сохранённых карточек';
-return;
-}
-
-historyItems.forEach((item,index)=>{
-const div=document.createElement('div');
-div.className='item';
-
-const title=document.createElement('div');
-title.textContent=item.date||'Сохранённая карточка';
-
-const open=document.createElement('button');
-open.className='secondary';
-open.textContent='Открыть';
-open.onclick=()=>{
-showPage('create');
-show(item.text);
+const AUTH_ERRORS = {
+  'Invalid login credentials': 'Неверный email или пароль',
+  'User already registered': 'Этот email уже зарегистрирован',
+  'Email not confirmed': 'Подтвердите email — проверьте почту',
+  'Password should be at least 6 characters': 'Пароль слишком короткий (минимум 8 символов)',
+  'Unable to validate email address: invalid format': 'Введите корректный email',
+  'Signups not allowed for this instance': 'Регистрация сейчас недоступна'
 };
 
-const del=document.createElement('button');
-del.className='secondary';
-del.textContent='Удалить';
-
-del.onclick=async()=>{
-if(item.id&&supabaseClient){
-const {error}=await supabaseClient
-.from('card_history')
-.delete()
-.eq('id',item.id);
-
-if(error){
-$('status').textContent='Ошибка удаления: '+error.message;
-return;
+function authError(msg) {
+  return AUTH_ERRORS[msg] || 'Ошибка: ' + msg;
 }
 
-await loadCloudHistory();
-}else{
-historyItems.splice(index,1);
-localStorage.setItem('cardHistory',JSON.stringify(historyItems));
-renderHistory();
+function showPage(pageId, button) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  $(pageId).classList.add('active');
+  document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.remove('active'));
+  if (button) button.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
+function updateAuthUI(session) {
+  $('authForm').style.display = session ? 'none' : 'block';
+  $('accountInfo').style.display = session ? 'block' : 'none';
+  if (session) {
+    $('accountEmail').textContent = session.user.email || 'Пользователь';
+  }
+}
+
+function showHistoryError(msg) {
+  $('historyStatus').textContent = msg;
+  setTimeout(() => { $('historyStatus').textContent = ''; }, 5000);
+}
+
+function renderHistory() {
+  $('history').innerHTML = '';
+  if (!historyItems.length) {
+    $('history').textContent = 'Пока нет сохранённых карточек';
+    return;
+  }
+  historyItems.forEach((item) => {
+    const div = document.createElement('div');
+    div.className = 'item';
+
+    const title = document.createElement('div');
+    title.textContent = item.date || 'Сохранённая карточка';
+    title.style.marginBottom = '8px';
+    title.style.color = '#aeb8df';
+    title.style.fontSize = '13px';
+
+    const open = document.createElement('button');
+    open.className = 'secondary';
+    open.textContent = 'Открыть';
+    open.onclick = () => {
+      showPage('create');
+      document.querySelectorAll('.bottom-nav button').forEach((b, i) => {
+        b.classList.toggle('active', i === 1);
+      });
+      show(item.text);
+    };
+
+    const del = document.createElement('button');
+    del.className = 'secondary';
+    del.textContent = 'Удалить';
+    del.onclick = async () => {
+      const idx = historyItems.indexOf(item);
+      if (idx === -1) return;
+
+      if (item.id && supabaseClient) {
+        const { error } = await supabaseClient
+          .from('card_history')
+          .delete()
+          .eq('id', item.id);
+        if (error) {
+          showHistoryError('Ошибка удаления: ' + error.message);
+          return;
+        }
+        await loadCloudHistory();
+      } else {
+        historyItems.splice(idx, 1);
+        localStorage.setItem('cardHistory', JSON.stringify(historyItems));
+        renderHistory();
+      }
+    };
+
+    div.append(title, open, del);
+    $('history').append(div);
+  });
+}
+
+async function loadCloudHistory() {
+  if (!supabaseClient) return;
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  if (!session) return;
+
+  const { data, error } = await supabaseClient
+    .from('card_history')
+    .select('id,text,created_at')
+    .eq('user_id', session.user.id)
+    .order('created_at', { ascending: false })
+    .limit(30);
+
+  if (error) {
+    showHistoryError('Ошибка загрузки истории: ' + error.message);
+    return;
+  }
+
+  historyItems = (data || []).map(item => ({
+    id: item.id,
+    text: item.text,
+    date: new Date(item.created_at).toLocaleString('ru-RU')
+  }));
+  renderHistory();
+}
+
+async function migrateLocalToCloud(session) {
+  if (migrationRunning || !session) return;
+  migrationRunning = true;
+  try {
+    let local = [];
+    try {
+      local = JSON.parse(localStorage.getItem('cardHistory') || '[]');
+    } catch(e) { local = []; }
+
+    const unsynced = local.filter(i => !i.id && i.text);
+    if (!unsynced.length) return;
+
+    for (const item of unsynced) {
+      await supabaseClient.from('card_history').insert({
+        user_id: session.user.id,
+        text: item.text
+      });
+    }
+    localStorage.removeItem('cardHistory');
+  } catch(e) {
+    console.warn('Не удалось перенести локальную историю:', e);
+  } finally {
+    migrationRunning = false;
+  }
+}
+
+async function saveHistory(text) {
+  if (!text) return;
+
+  if (!supabaseClient) {
+    historyItems.unshift({ text, date: new Date().toLocaleString('ru-RU') });
+    historyItems = historyItems.slice(0, 30);
+    localStorage.setItem('cardHistory', JSON.stringify(historyItems));
+    renderHistory();
+    return;
+  }
+
+  const { data: { session } } = await supabaseClient.auth.getSession();
+
+  if (!session) {
+    historyItems.unshift({ text, date: new Date().toLocaleString('ru-RU') });
+    historyItems = historyItems.slice(0, 30);
+    localStorage.setItem('cardHistory', JSON.stringify(historyItems));
+    renderHistory();
+    return;
+  }
+
+  const { error } = await supabaseClient.from('card_history').insert({
+    user_id: session.user.id,
+    text: text
+  });
+
+  if (error) {
+    $('status').textContent = 'Ошибка сохранения: ' + error.message;
+    return;
+  }
+  await loadCloudHistory();
+}
+
+async function initSupabase() {
+  try {
+    const response = await fetch(`${API_BASE}/api/config`);
+    const config = await response.json();
+    if (!config.supabaseUrl || !config.supabaseAnonKey || !window.supabase) {
+      throw new Error('Не удалось подключиться к Supabase');
+    }
+    supabaseClient = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
+
+    supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+      updateAuthUI(session);
+      if (session) {
+        await migrateLocalToCloud(session);
+        await loadCloudHistory();
+      } else {
+        try {
+          historyItems = JSON.parse(localStorage.getItem('cardHistory') || '[]');
+        } catch(e) { historyItems = []; }
+        renderHistory();
+      }
+    });
+
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    updateAuthUI(session);
+    if (session) {
+      await migrateLocalToCloud(session);
+      await loadCloudHistory();
+    } else {
+      renderHistory();
+    }
+  } catch(error) {
+    $('authStatus').textContent = error.message;
+    renderHistory();
+  }
+}
+
+function fields() {
+  return {
+    market: $('market').value,
+    name: $('name').value.trim(),
+    category: $('category').value.trim(),
+    brand: $('brand').value.trim(),
+    features: $('features').value.trim(),
+    audience: $('audience').value.trim(),
+    keywords: $('keywords').value.trim()
+  };
+}
+
+function show(text) {
+  currentText = text;
+  $('result').textContent = text;
+  $('copy').hidden = false;
+  $('export').hidden = false;
+  $('status').textContent = '';
+}
+
+async function compressImage(file, maxSize = 1280, quality = 0.8) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        let { width, height } = img;
+        if (width > maxSize || height > maxSize) {
+          const ratio = Math.min(maxSize / width, maxSize / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+        URL.revokeObjectURL(img.src);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      } catch(e) { reject(e); }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(img.src);
+      reject(new Error('Не удалось прочитать изображение'));
+    };
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+$('generate').onclick = async () => {
+  if (isGenerating) return;
+  const p = fields();
+  if (!p.name) {
+    $('status').textContent = 'Укажите название товара';
+    return;
+  }
+
+  isGenerating = true;
+  $('generate').disabled = true;
+  $('generate').textContent = 'Генерирую...';
+  $('status').textContent = 'Создаю карточку...';
+
+  let success = false;
+  try {
+    const r = await fetch(`${API_BASE}/api/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(p)
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Ошибка сервера');
+    show(d.text);
+    success = true;
+  } catch(e) {
+    show(
+      'ЧЕРНОВИК КАРТОЧКИ\n\n' +
+      'Название: ' + p.name + '\n' +
+      'Категория: ' + p.category + '\n' +
+      'Бренд: ' + p.brand + '\n\n' +
+      'Описание:\n' + (p.features || p.name) + '\n\n' +
+      'Преимущества:\n' + (p.features || 'Добавьте характеристики товара') + '\n\n' +
+      'SEO-ключи:\n' + (p.keywords || p.name) + '\n\n' +
+      'Для полноценной AI-генерации подключите сервер.\n' +
+      'Ошибка: ' + e.message
+    );
+  } finally {
+    isGenerating = false;
+    $('generate').disabled = false;
+    $('generate').textContent = 'Создать карточку';
+  }
+
+  if (success && currentText) await saveHistory(currentText);
 };
 
-div.append(title,open,del);
-$('history').append(div);
-});
-}
+$('photo').onchange = () => {
+  const file = $('photo').files[0];
+  if (!file) return;
 
-async function loadCloudHistory(){
-if(!supabaseClient)return;
+  if (file.size > 15 * 1024 * 1024) {
+    $('status').textContent = 'Фото должно быть меньше 15 МБ';
+    $('photo').value = '';
+    return;
+  }
 
-const {data:{session}}=await supabaseClient.auth.getSession();
-if(!session)return;
-
-const {data,error}=await supabaseClient
-.from('card_history')
-.select('id,text,created_at')
-.order('created_at',{ascending:false})
-.limit(30);
-
-if(error){
-$('authStatus').textContent='Ошибка загрузки истории: '+error.message;
-return;
-}
-
-historyItems=(data||[]).map(item=>({
-id:item.id,
-text:item.text,
-date:new Date(item.created_at).toLocaleString('ru-RU')
-}));
-
-renderHistory();
-}
-
-async function saveHistory(text){
-if(!text)return;
-
-if(!supabaseClient){
-historyItems.unshift({
-text,
-date:new Date().toLocaleString('ru-RU')
-});
-historyItems=historyItems.slice(0,30);
-localStorage.setItem('cardHistory',JSON.stringify(historyItems));
-renderHistory();
-return;
-}
-
-const {data:{session}}=await supabaseClient.auth.getSession();
-
-if(!session){
-historyItems.unshift({
-text,
-date:new Date().toLocaleString('ru-RU')
-});
-historyItems=historyItems.slice(0,30);
-localStorage.setItem('cardHistory',JSON.stringify(historyItems));
-renderHistory();
-return;
-}
-
-const {error}=await supabaseClient
-.from('card_history')
-.insert({
-user_id:session.user.id,
-text:text
-});
-
-if(error){
-$('status').textContent='Ошибка сохранения: '+error.message;
-return;
-}
-
-await loadCloudHistory();
-}
-
-async function initSupabase(){
-try{
-const response=await fetch(`${API_BASE}/api/config`);
-const config=await response.json();
-
-if(!config.supabaseUrl||!config.supabaseAnonKey||!window.supabase){
-throw new Error('Не удалось подключиться к Supabase');
-}
-
-supabaseClient=window.supabase.createClient(
-config.supabaseUrl,
-config.supabaseAnonKey
-);
-
-const {data:{session}}=await supabaseClient.auth.getSession();
-
-updateAuthUI(session);
-
-if(session){
-await loadCloudHistory();
-}
-
-supabaseClient.auth.onAuthStateChange((_event,newSession)=>{
-updateAuthUI(newSession);
-
-setTimeout(()=>{
-if(newSession){
-loadCloudHistory();
-}else{
-try{
-historyItems=JSON.parse(localStorage.getItem('cardHistory')||'[]');
-}catch(e){
-historyItems=[];
-}
-renderHistory();
-}
-},0);
-});
-
-}catch(error){
-$('authStatus').textContent=error.message;
-}
-}
-
-function fields(){
-return{
-market:$('market').value,
-name:$('name').value.trim(),
-category:$('category').value.trim(),
-brand:$('brand').value.trim(),
-features:$('features').value.trim(),
-audience:$('audience').value.trim(),
-keywords:$('keywords').value.trim()
-};
-}
-
-function show(text){
-currentText=text;
-$('result').textContent=text;
-$('copy').hidden=false;
-$('export').hidden=false;
-$('status').textContent='';
-}
-
-$('generate').onclick=async()=>{
-const p=fields();
-
-if(!p.name){
-$('status').textContent='Укажите название товара';
-return;
-}
-
-$('status').textContent='Создаю карточку...';
-
-try{
-const r=await fetch(`${API_BASE}/api/generate`,{
-method:'POST',
-headers:{'Content-Type':'application/json'},
-body:JSON.stringify(p)
-});
-
-const d=await r.json();
-
-if(!r.ok)throw new Error(d.error||'Ошибка сервера');
-
-show(d.text);
-
-}catch(e){
-show('ЧЕРНОВИК КАРТОЧКИ\n\nНазвание: '+p.name+
-'\nКатегория: '+p.category+
-'\nБренд: '+p.brand+
-'\n\nОписание:\n'+(p.features||p.name)+
-'\n\nПреимущества:\n'+(p.features||'Добавьте характеристики товара')+
-'\n\nSEO-ключи:\n'+(p.keywords||p.name)+
-'\n\nДля полноценной AI-генерации подключите сервер.\nОшибка: '+e.message);
-}
-
-await saveHistory(currentText);
+  if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+  currentBlobUrl = URL.createObjectURL(file);
+  $('preview').src = currentBlobUrl;
+  $('preview').style.display = 'block';
 };
 
-$('photo').onchange=()=>{
-const file=$('photo').files[0];
+$('analyze').onclick = async () => {
+  if (isAnalyzing) return;
+  const file = $('photo').files[0];
+  if (!file) {
+    $('status').textContent = 'Сначала выберите фото';
+    return;
+  }
 
-if(!file)return;
+  isAnalyzing = true;
+  $('analyze').disabled = true;
+  $('analyze').textContent = 'Анализирую...';
+  $('status').textContent = 'Анализирую фото...';
 
-if(file.size>8*1024*1024){
-$('status').textContent='Фото должно быть меньше 8 МБ';
-$('photo').value='';
-return;
-}
+  let success = false;
+  try {
+    const base64 = await compressImage(file);
+    const r = await fetch(`${API_BASE}/api/analyze-image`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...fields(), image: base64 })
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Ошибка сервера');
+    show(d.analysis);
+    success = true;
+  } catch(e) {
+    $('status').textContent = 'Не удалось выполнить AI-анализ: ' + e.message;
+  } finally {
+    isAnalyzing = false;
+    $('analyze').disabled = false;
+    $('analyze').textContent = 'Анализ фото';
+  }
 
-$('preview').src=URL.createObjectURL(file);
-$('preview').style.display='block';
+  if (success && currentText) await saveHistory(currentText);
 };
 
-$('analyze').onclick=async()=>{
-const file=$('photo').files[0];
-
-if(!file){
-$('status').textContent='Сначала выберите фото';
-return;
-}
-
-const reader=new FileReader();
-
-reader.onload=async()=>{
-$('status').textContent='Анализирую фото...';
-
-try{
-const r=await fetch(`${API_BASE}/api/analyze-image`,{
-method:'POST',
-headers:{'Content-Type':'application/json'},
-body:JSON.stringify({...fields(),image:reader.result})
-});
-
-const d=await r.json();
-
-if(!r.ok)throw new Error(d.error||'Ошибка сервера');
-
-show(d.analysis);
-
-}catch(e){
-$('status').textContent='Не удалось выполнить AI-анализ: '+e.message;
-}
+$('copy').onclick = async () => {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(currentText);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = currentText;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    $('status').textContent = 'Скопировано';
+  } catch(e) {
+    $('status').textContent = 'Не удалось скопировать';
+  }
 };
 
-reader.readAsDataURL(file);
+$('export').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([currentText], { type: 'text/plain;charset=utf-8' }));
+  a.download = 'card.txt';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 
-$('copy').onclick=async()=>{
-try{
-await navigator.clipboard.writeText(currentText);
-$('status').textContent='Скопировано';
-}catch(e){
-$('status').textContent='Не удалось скопировать';
-}
+$('clear').onclick = () => {
+  ['name','category','brand','features','audience','keywords'].forEach(id => $(id).value = '');
+  $('market').value = 'Wildberries';
+  $('result').textContent = '';
+  $('status').textContent = '';
+  $('photo').value = '';
+  if (currentBlobUrl) {
+    URL.revokeObjectURL(currentBlobUrl);
+    currentBlobUrl = null;
+  }
+  $('preview').style.display = 'none';
+  $('preview').src = '';
+  $('copy').hidden = true;
+  $('export').hidden = true;
+  currentText = '';
 };
 
-$('export').onclick=()=>{
-const a=document.createElement('a');
+$('clearHistory').onclick = async () => {
+  if (!confirm('Удалить всю историю?')) return;
 
-a.href=URL.createObjectURL(
-new Blob([currentText],{type:'text/plain;charset=utf-8'})
-);
+  try {
+    const session = supabaseClient
+      ? (await supabaseClient.auth.getSession()).data.session
+      : null;
 
-a.download='card.txt';
-a.click();
-
-URL.revokeObjectURL(a.href);
+    if (session) {
+      const { error } = await supabaseClient
+        .from('card_history')
+        .delete()
+        .eq('user_id', session.user.id);
+      if (error) {
+        showHistoryError('Ошибка удаления: ' + error.message);
+        return;
+      }
+      await loadCloudHistory();
+    } else {
+      historyItems = [];
+      localStorage.removeItem('cardHistory');
+      renderHistory();
+    }
+  } catch(e) {
+    showHistoryError('Ошибка: ' + e.message);
+  }
 };
 
-$('clear').onclick=()=>{
-['name','category','brand','features','audience','keywords']
-.forEach(id=>$(id).value='');
+$('signUpBtn').onclick = async () => {
+  if (!supabaseClient) return;
+  const email = $('authEmail').value.trim();
+  const password = $('authPassword').value;
 
-$('result').textContent='';
-$('status').textContent='';
-$('photo').value='';
-$('preview').style.display='none';
-$('copy').hidden=true;
-$('export').hidden=true;
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    $('authStatus').textContent = 'Введите корректный email';
+    return;
+  }
+  if (password.length < 8) {
+    $('authStatus').textContent = 'Пароль должен содержать минимум 8 символов';
+    return;
+  }
+
+  $('signUpBtn').disabled = true;
+  $('signUpBtn').textContent = 'Создаю...';
+  try {
+    const { data, error } = await supabaseClient.auth.signUp({ email, password });
+    if (error) {
+      $('authStatus').textContent = authError(error.message);
+    } else if (data.user && !data.session) {
+      $('authStatus').textContent = 'Регистрация успешна! Проверьте почту для подтверждения.';
+    } else if (data.session) {
+      $('authStatus').textContent = 'Аккаунт создан и выполнен вход!';
+      $('authPassword').value = '';
+    }
+  } finally {
+    $('signUpBtn').disabled = false;
+    $('signUpBtn').textContent = 'Создать аккаунт';
+  }
 };
 
-$('clearHistory').onclick=async()=>{
-if(!confirm('Удалить всю историю?'))return;
+$('signInBtn').onclick = async () => {
+  if (!supabaseClient) return;
+  const email = $('authEmail').value.trim();
+  const password = $('authPassword').value;
 
-const {data:{session}}=supabaseClient
-?await supabaseClient.auth.getSession()
-:{data:{session:null}};
+  if (!email || !password) {
+    $('authStatus').textContent = 'Введите email и пароль';
+    return;
+  }
 
-if(session){
-const {error}=await supabaseClient
-.from('card_history')
-.delete()
-.eq('user_id',session.user.id);
-
-if(error){
-$('status').textContent='Ошибка удаления: '+error.message;
-return;
-}
-
-await loadCloudHistory();
-
-}else{
-historyItems=[];
-localStorage.removeItem('cardHistory');
-renderHistory();
-}
+  $('signInBtn').disabled = true;
+  $('signInBtn').textContent = 'Вхожу...';
+  try {
+    const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+    $('authStatus').textContent = error ? authError(error.message) : 'Вход выполнен!';
+    if (!error) $('authPassword').value = '';
+  } finally {
+    $('signInBtn').disabled = false;
+    $('signInBtn').textContent = 'Войти';
+  }
 };
 
-$('signUpBtn').onclick=async()=>{
-if(!supabaseClient)return;
-
-const email=$('authEmail').value.trim();
-const password=$('authPassword').value;
-
-if(!email||password.length<6){
-$('authStatus').textContent='Введите email и пароль минимум из 6 символов';
-return;
-}
-
-const {error}=await supabaseClient.auth.signUp({email,password});
-
-$('authStatus').textContent=error
-?error.message
-:'Регистрация успешна!';
-};
-
-$('signInBtn').onclick=async()=>{
-if(!supabaseClient)return;
-
-const email=$('authEmail').value.trim();
-const password=$('authPassword').value;
-
-const {error}=await supabaseClient.auth.signInWithPassword({
-email,
-password
-});
-
-$('authStatus').textContent=error
-?error.message
-:'Вход выполнен!';
-};
-
-$('signOutBtn').onclick=async()=>{
-if(!supabaseClient)return;
-
-const {error}=await supabaseClient.auth.signOut();
-
-$('authStatus').textContent=error
-?error.message
-:'Вы вышли из аккаунта';
+$('signOutBtn').onclick = async () => {
+  if (!supabaseClient) return;
+  $('signOutBtn').disabled = true;
+  try {
+    const { error } = await supabaseClient.auth.signOut();
+    $('authStatus').textContent = error ? authError(error.message) : 'Вы вышли из аккаунта';
+    $('authEmail').value = '';
+    $('authPassword').value = '';
+  } finally {
+    $('signOutBtn').disabled = false;
+  }
 };
 
 renderHistory();
