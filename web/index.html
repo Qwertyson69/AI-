@@ -4,248 +4,52 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Карточка AI</title>
- <style>
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  background: #0b1020;
-  color: #f4f6ff;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
-  min-height: 100vh;
-}
-
-header {
-  background: linear-gradient(135deg, #171f3d, #343d80);
-  padding: 30px 20px;
-  text-align: center;
-  border-bottom: 1px solid #ffffff18;
-}
-
-header h1 {
-  margin: 0;
-  font-size: 30px;
-  font-weight: 800;
-  letter-spacing: -1px;
-}
-
-header div {
-  margin-top: 8px;
-  color: #c4cbff;
-  font-size: 14px;
-}
-
-main {
-  max-width: 680px;
-  margin: 24px auto;
-  padding: 14px;
-}
-
-.card {
-  background: #151c32;
-  border: 1px solid #ffffff12;
-  border-radius: 22px;
-  padding: 22px;
-  margin-bottom: 18px;
-  box-shadow: 0 12px 35px #0005;
-}
-
-label {
-  display: block;
-  font-weight: 600;
-  font-size: 14px;
-  color: #cbd2f5;
-  margin: 18px 0 8px;
-}
-
-input,
-textarea,
-select {
-  width: 100%;
-  padding: 15px;
-  border: 1px solid #303b60;
-  border-radius: 12px;
-  background: #0d1428;
-  color: white;
-  font-size: 16px;
-  outline: none;
-  transition: .2s;
-}
-
-input:focus,
-textarea:focus,
-select:focus {
-  border-color: #818cf8;
-  box-shadow: 0 0 0 3px #818cf822;
-}
-
-textarea {
-  min-height: 105px;
-  resize: vertical;
-}
-
-input::placeholder,
-textarea::placeholder {
-  color: #77819f;
-}
-
-button {
-  border: 0;
-  border-radius: 12px;
-  padding: 15px 18px;
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-  margin: 12px 5px 0 0;
-  transition: transform .2s, opacity .2s;
-}
-
-button:active {
-  transform: scale(.97);
-}
-
-.primary {
-  background: linear-gradient(135deg, #6675ff, #8b5cf6);
-  color: white;
-  width: 100%;
-  box-shadow: 0 7px 20px #6675ff35;
-}
-
-.secondary {
-  background: #293451;
-  color: #e2e8ff;
-}
-
-#status {
-  color: #a5b4fc;
-  margin-top: 15px;
-  font-size: 14px;
-}
-
-#result {
-  white-space: pre-wrap;
-  line-height: 1.65;
-  margin-top: 18px;
-  padding: 16px;
-  border-radius: 14px;
-  background: #0d1428;
-  color: #e5e9ff;
-  overflow-wrap: anywhere;
-}
-
-.item {
-  padding: 14px;
-  border-bottom: 1px solid #ffffff12;
-  color: #dce2ff;
-}
-
-h3 {
-  margin-top: 0;
-  font-size: 20px;
-}
-
-#preview {
-  display: block;
-  max-width: 100%;
-  margin-top: 14px;
-  border-radius: 14px;
-  border: 1px solid #ffffff20;
-}
-
-#photo {
-  padding: 12px;
-}
-
-@media (max-width: 480px) {
-  header h1 {
-    font-size: 26px;
-  }
-
-  main {
-    margin: 12px auto;
-    padding: 10px;
-  }
-
-  .card {
-    padding: 17px;
-    border-radius: 18px;
-  }
-}
-.page {
-  display: none;
-  animation: pageFade .25s ease;
-}
-
-.page.active {
-  display: block;
-}
-
-@keyframes pageFade {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.bottom-nav button.active {
-  color: #929dff;
-}.bottom-nav {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  display: flex;
-  justify-content: space-around;
-  align-items: center;
-  padding: 10px 5px calc(10px + env(safe-area-inset-bottom));
-  background: #151c32;
-  border-top: 1px solid #ffffff20;
-  box-shadow: 0 -5px 25px #0005;
-  z-index: 1000;
-}
-
-.bottom-nav button {
-  background: transparent;
-  color: #aeb8df;
-  border: 0;
-  margin: 0;
-  padding: 5px 8px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  font-size: 21px;
-}
-
-.bottom-nav button span {
-  font-size: 11px;
-  font-weight: 500;
-}
-
-.bottom-nav button:active {
-  color: #929dff;
-  transform: scale(.94);
-}
-
-body {
-  padding-bottom: 90px;
-}</style>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1020;color:#f4f6ff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;min-height:100vh;padding-bottom:90px}
+header{background:linear-gradient(135deg,#171f3d,#343d80);padding:30px 20px;text-align:center;border-bottom:1px solid #ffffff18}
+header h1{margin:0;font-size:30px;font-weight:800;letter-spacing:-1px}
+header div{margin-top:8px;color:#c4cbff;font-size:14px}
+main{max-width:680px;margin:24px auto;padding:14px}
+.card{background:#151c32;border:1px solid #ffffff12;border-radius:22px;padding:22px;margin-bottom:18px;box-shadow:0 12px 35px #0005}
+label{display:block;font-weight:600;font-size:14px;color:#cbd2f5;margin:18px 0 8px}
+input,textarea,select{width:100%;padding:15px;border:1px solid #303b60;border-radius:12px;background:#0d1428;color:white;font-size:16px;outline:none;transition:.2s}
+input:focus,textarea:focus,select:focus{border-color:#818cf8;box-shadow:0 0 0 3px #818cf822}
+textarea{min-height:105px;resize:vertical}
+input::placeholder,textarea::placeholder{color:#77819f}
+button{border:0;border-radius:12px;padding:15px 18px;font-size:15px;font-weight:700;cursor:pointer;margin:12px 5px 0 0;transition:transform .2s,opacity .2s}
+button:active{transform:scale(.97)}
+.primary{background:linear-gradient(135deg,#6675ff,#8b5cf6);color:white;width:100%;box-shadow:0 7px 20px #6675ff35}
+.secondary{background:#293451;color:#e2e8ff}
+#status{color:#a5b4fc;margin-top:15px;font-size:14px}
+#result{white-space:pre-wrap;line-height:1.65;margin-top:18px;padding:16px;border-radius:14px;background:#0d1428;color:#e5e9ff;overflow-wrap:anywhere}
+.item{padding:14px;border-bottom:1px solid #ffffff12;color:#dce2ff}
+h3{margin-top:0;font-size:20px}
+#preview{display:block;max-width:100%;margin-top:14px;border-radius:14px;border:1px solid #ffffff20}
+#photo{padding:12px}
+.page{display:none;animation:pageFade .25s ease}
+.page.active{display:block}
+@keyframes pageFade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.bottom-nav button.active{color:#929dff}
+.bottom-nav{position:fixed;bottom:0;left:0;width:100%;display:flex;justify-content:space-around;align-items:center;padding:10px 5px calc(10px + env(safe-area-inset-bottom));background:#151c32;border-top:1px solid #ffffff20;box-shadow:0 -5px 25px #0005;z-index:1000}
+.bottom-nav button{background:transparent;color:#aeb8df;border:0;margin:0;padding:5px 8px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:21px}
+.bottom-nav button span{font-size:11px;font-weight:500}
+.bottom-nav button:active{color:#929dff;transform:scale(.94)}
+@media(max-width:480px){header h1{font-size:26px}main{margin:12px auto;padding:10px}.card{padding:17px;border-radius:18px}}
+</style>
 </head>
 <body>
 <header><h1>Карточка AI</h1><div>Создание карточек товаров</div></header>
-<main><section class="page active" id="home">
-  <div class="card">
-    <h2>Добро пожаловать в Карточка AI</h2>
-    <p style="color:#aeb8df">Создавайте продающие карточки товаров для маркетплейсов с помощью искусственного интеллекта.</p>
-    <button class="primary" onclick="showPage('create')">✨ Создать карточку</button>
-  </div>
-</section><section class="page" id="create">
+<main>
+<section class="page active" id="home">
+<div class="card">
+<h2>Добро пожаловать в Карточка AI</h2>
+<p style="color:#aeb8df">Создавайте продающие карточки товаров для маркетплейсов с помощью искусственного интеллекта.</p>
+<button class="primary" onclick="showPage('create')">✨ Создать карточку</button>
+</div>
+</section>
+
+<section class="page" id="create">
 <section class="card">
 <label>Маркетплейс</label>
 <select id="market"><option>Wildberries</option><option>Ozon</option><option>Avito</option></select>
@@ -272,330 +76,451 @@ body {
 <button class="secondary" id="copy" hidden>Копировать</button>
 <button class="secondary" id="export" hidden>Скачать TXT</button>
 </section>
-</section><section class="page" id="historyPage">
+</section>
+
+<section class="page" id="historyPage">
 <h3>История карточек</h3>
 <div id="history"></div>
 <button class="secondary" id="clearHistory">Очистить историю</button>
 </section>
+
 <section class="page" id="profile">
-  <h3>👤 Личный кабинет</h3>
-
-  <div class="card" id="authForm">
-    <h3>Вход или регистрация</h3>
-
-    <label>Email</label>
-    <input id="authEmail" type="email" placeholder="Введите email">
-
-    <label>Пароль</label>
-    <input id="authPassword" type="password" placeholder="Введите пароль">
-
-    <button class="primary" id="signUpBtn">Создать аккаунт</button>
-    <button class="secondary" id="signInBtn">Войти</button>
-
-    <div id="authStatus"></div>
-  </div>
-
-  <div class="card" id="accountInfo" style="display:none">
-    <h3>Мой аккаунт</h3>
-    <div id="accountEmail"></div>
-    <p>Тариф: Бесплатный</p>
-    <button class="secondary" id="signOutBtn">Выйти</button>
-  </div>
+<h3>👤 Личный кабинет</h3>
+<div class="card" id="authForm">
+<h3>Вход или регистрация</h3>
+<label>Email</label>
+<input id="authEmail" type="email" placeholder="Введите email">
+<label>Пароль</label>
+<input id="authPassword" type="password" placeholder="Введите пароль">
+<button class="primary" id="signUpBtn">Создать аккаунт</button>
+<button class="secondary" id="signInBtn">Войти</button>
+<div id="authStatus"></div>
+</div>
+<div class="card" id="accountInfo" style="display:none">
+<h3>Мой аккаунт</h3>
+<div id="accountEmail"></div>
+<p>Тариф: Бесплатный</p>
+<button class="secondary" id="signOutBtn">Выйти</button>
+</div>
 </section>
 </main>
- <nav class="bottom-nav">
-  <button class="active" onclick="showPage('home', this)">
-    🏠<span>Главная</span>
-  </button>
-  <button onclick="showPage('create', this)">
-    ✨<span>Создать</span>
-  </button>
-  <button onclick="showPage('historyPage', this)">
-    📚<span>История</span>
-  </button>
-  <button onclick="showPage('profile', this)">
-    👤<span>Профиль</span>
-  </button>
- </nav>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
- const API_BASE='https://cardmaker-ai.onrender.com';
+
+<nav class="bottom-nav">
+<button class="active" onclick="showPage('home', this)">🏠<span>Главная</span></button>
+<button onclick="showPage('create', this)">✨<span>Создать</span></button>
+<button onclick="showPage('historyPage', this)">📚<span>История</span></button>
+<button onclick="showPage('profile', this)">👤<span>Профиль</span></button>
+</nav>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const API_BASE='https://cardmaker-ai.onrender.com';
 const $=id=>document.getElementById(id);
+
 let currentText='';
-let historyItems=JSON.parse(localStorage.getItem('cardHistory')||'[]');function showPage(pageId, button){
-  document.querySelectorAll('.page').forEach(page=>{
-    page.classList.remove('active');
-  });
+let historyItems=[];
 
-  document.getElementById(pageId).classList.add('active');
-
-  document.querySelectorAll('.bottom-nav button').forEach(btn=>{
-    btn.classList.remove('active');
-  });
-
-  if(button) button.classList.add('active');
-
-  window.scrollTo({top:0,behavior:'smooth'});
-}
- let supabaseClient = null;
-
-function updateAuthUI(session) {
-  $('authForm').style.display = session ? 'none' : 'block';
-  $('accountInfo').style.display = session ? 'block' : 'none';
-
-  if (session) {
-    $('accountEmail').textContent = session.user.email || 'Пользователь';
-  }
+try{
+historyItems=JSON.parse(localStorage.getItem('cardHistory')||'[]');
+}catch(e){
+historyItems=[];
 }
 
-async function initSupabase() {
-  try {
-    const response = await fetch(`${API_BASE}/api/config`);
-    const config = await response.json();
+let supabaseClient=null;
 
-    if (!config.supabaseUrl || !config.supabaseAnonKey || !window.supabase) {
-      throw new Error('Не удалось подключиться к Supabase');
-    }
+function showPage(pageId,button){
+document.querySelectorAll('.page').forEach(page=>page.classList.remove('active'));
+$(pageId).classList.add('active');
 
-    supabaseClient = window.supabase.createClient(
-      config.supabaseUrl,
-      config.supabaseAnonKey
-    );
+document.querySelectorAll('.bottom-nav button').forEach(btn=>btn.classList.remove('active'));
 
-    const { data: { session } } = await supabaseClient.auth.getSession();
-    updateAuthUI(session);
+if(button)button.classList.add('active');
 
-    supabaseClient.auth.onAuthStateChange((_event, session) => {
-      updateAuthUI(session);
-    });
-
-  } catch (error) {
-    $('authStatus').textContent = error.message;
-  }
+window.scrollTo({top:0,behavior:'smooth'});
 }
 
-function fields(){
- return {
-  market:$('market').value,
-  name:$('name').value.trim(),
-  category:$('category').value.trim(),
-  brand:$('brand').value.trim(),
-  features:$('features').value.trim(),
-  audience:$('audience').value.trim(),
-  keywords:$('keywords').value.trim()
- };
+function updateAuthUI(session){
+$('authForm').style.display=session?'none':'block';
+$('accountInfo').style.display=session?'block':'none';
+
+if(session){
+$('accountEmail').textContent=session.user.email||'Пользователь';
 }
-function show(text){
- currentText=text;
- $('result').textContent=text;
- $('copy').hidden=false;
- $('export').hidden=false;
- $('status').textContent='';
-}
-async function loadCloudHistory(){
-  if (!supabaseClient) return;
-
-  const { data: { session } } = await supabaseClient.auth.getSession();
-  if (!session) return;
-
-  const { data, error } = await supabaseClient
-    .from('card_history')
-    .select('id, text, created_at')
-    .order('created_at', { ascending: false })
-    .limit(30);
-
-  if (error) {
-    $('authStatus').textContent = 'Ошибка загрузки истории: ' + error.message;
-    return;
-  }
-
-  historyItems = (data || []).map(item => ({
-    id: item.id,
-    text: item.text,
-    date: new Date(item.created_at).toLocaleString('ru-RU')
-  }));
-
-  renderHistory();
-}
-
-async function saveHistory(text){
-  if (!supabaseClient) return;
-
-  const { data: { session } } = await supabaseClient.auth.getSession();
-
-  if (!session) return;
-
-  const { error } = await supabaseClient
-    .from('card_history')
-    .insert({
-      user_id: session.user.id,
-      text: text
-    });
-
-  if (error) {
-    $('status').textContent = 'Ошибка сохранения: ' + error.message;
-    return;
-  }
-
-  await loadCloudHistory();
 }
 
 function renderHistory(){
-  $('history').innerHTML = '';
+$('history').innerHTML='';
 
-  if (!historyItems.length) {
-    $('history').textContent = 'Пока нет сохранённых карточек';
-    return;
-  }
-
-  historyItems.forEach((item, index) => {
-    const div = document.createElement('div');
-    div.className = 'item';
-
-    const title = document.createElement('div');
-    title.textContent = item.date;
-
-    const open = document.createElement('button');
-    open.className = 'secondary';
-    open.textContent = 'Открыть';
-    open.onclick = () => show(item.text);
-
-    const del = document.createElement('button');
-    del.className = 'secondary';
-    del.textContent = 'Удалить';
-
-    del.onclick = async () => {
-      const { error } = await supabaseClient
-        .from('card_history')
-        .delete()
-        .eq('id', item.id);
-
-      if (error) {
-        $('status').textContent = 'Ошибка удаления: ' + error.message;
-        return;
-      }
-
-      await loadCloudHistory();
-    };
-
-    div.append(title, open, del);
-    $('history').append(div);
-  });
+if(!historyItems.length){
+$('history').textContent='Пока нет сохранённых карточек';
+return;
 }
-{
- $('history').innerHTML='';
- historyItems.forEach((item,index)=>{
-  const div=document.createElement('div');
-  div.className='item';
-  const title=document.createElement('div');
-  title.textContent=item.date;
-  const open=document.createElement('button');
-  open.className='secondary';
-  open.textContent='Открыть';
-  open.onclick=()=>show(item.text);
-  const del=document.createElement('button');
-  del.className='secondary';
-  del.textContent='Удалить';
-  del.onclick=()=>{
-   historyItems.splice(index,1);
-   localStorage.setItem('cardHistory',JSON.stringify(historyItems));
-   renderHistory();
-  };
-  div.append(title,open,del);
-  $('history').append(div);
- });
+
+historyItems.forEach((item,index)=>{
+const div=document.createElement('div');
+div.className='item';
+
+const title=document.createElement('div');
+title.textContent=item.date||'Сохранённая карточка';
+
+const open=document.createElement('button');
+open.className='secondary';
+open.textContent='Открыть';
+open.onclick=()=>show(item.text);
+
+const del=document.createElement('button');
+del.className='secondary';
+del.textContent='Удалить';
+
+del.onclick=async()=>{
+if(item.id&&supabaseClient){
+const {error}=await supabaseClient
+.from('card_history')
+.delete()
+.eq('id',item.id);
+
+if(error){
+$('status').textContent='Ошибка удаления: '+error.message;
+return;
 }
+
+await loadCloudHistory();
+}else{
+historyItems.splice(index,1);
+localStorage.setItem('cardHistory',JSON.stringify(historyItems));
+renderHistory();
+}
+};
+
+div.append(title,open,del);
+$('history').append(div);
+});
+}
+
+async function loadCloudHistory(){
+if(!supabaseClient)return;
+
+const {data:{session}}=await supabaseClient.auth.getSession();
+if(!session)return;
+
+const {data,error}=await supabaseClient
+.from('card_history')
+.select('id,text,created_at')
+.order('created_at',{ascending:false})
+.limit(30);
+
+if(error){
+$('authStatus').textContent='Ошибка загрузки истории: '+error.message;
+return;
+}
+
+historyItems=(data||[]).map(item=>({
+id:item.id,
+text:item.text,
+date:new Date(item.created_at).toLocaleString('ru-RU')
+}));
+
+renderHistory();
+}
+
+async function saveHistory(text){
+if(!text)return;
+
+if(!supabaseClient){
+historyItems.unshift({
+text,
+date:new Date().toLocaleString('ru-RU')
+});
+historyItems=historyItems.slice(0,30);
+localStorage.setItem('cardHistory',JSON.stringify(historyItems));
+renderHistory();
+return;
+}
+
+const {data:{session}}=await supabaseClient.auth.getSession();
+
+if(!session){
+historyItems.unshift({
+text,
+date:new Date().toLocaleString('ru-RU')
+});
+historyItems=historyItems.slice(0,30);
+localStorage.setItem('cardHistory',JSON.stringify(historyItems));
+renderHistory();
+return;
+}
+
+const {error}=await supabaseClient
+.from('card_history')
+.insert({
+user_id:session.user.id,
+text:text
+});
+
+if(error){
+$('status').textContent='Ошибка сохранения: '+error.message;
+return;
+}
+
+await loadCloudHistory();
+}
+
+async function initSupabase(){
+try{
+const response=await fetch(`${API_BASE}/api/config`);
+const config=await response.json();
+
+if(!config.supabaseUrl||!config.supabaseAnonKey||!window.supabase){
+throw new Error('Не удалось подключиться к Supabase');
+}
+
+supabaseClient=window.supabase.createClient(
+config.supabaseUrl,
+config.supabaseAnonKey
+);
+
+const {data:{session}}=await supabaseClient.auth.getSession();
+
+updateAuthUI(session);
+
+if(session){
+await loadCloudHistory();
+}
+
+supabaseClient.auth.onAuthStateChange((_event,newSession)=>{
+updateAuthUI(newSession);
+
+setTimeout(()=>{
+if(newSession){
+loadCloudHistory();
+}else{
+try{
+historyItems=JSON.parse(localStorage.getItem('cardHistory')||'[]');
+}catch(e){
+historyItems=[];
+}
+renderHistory();
+}
+},0);
+});
+
+}catch(error){
+$('authStatus').textContent=error.message;
+}
+}
+
+function fields(){
+return{
+market:$('market').value,
+name:$('name').value.trim(),
+category:$('category').value.trim(),
+brand:$('brand').value.trim(),
+features:$('features').value.trim(),
+audience:$('audience').value.trim(),
+keywords:$('keywords').value.trim()
+};
+}
+
+function show(text){
+currentText=text;
+$('result').textContent=text;
+$('copy').hidden=false;
+$('export').hidden=false;
+$('status').textContent='';
+}
+
 $('generate').onclick=async()=>{
- const p=fields();
- if(!p.name){$('status').textContent='Укажите название товара';return}
- $('status').textContent='Создаю карточку...';
- try{
-  const r=await fetch(`${API_BASE}/api/generate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});
-  const d=await r.json();
-  if(!r.ok)throw new Error(d.error||'Ошибка сервера');
-  show(d.text);
- }catch(e){
-  show('ЧЕРНОВИК КАРТОЧКИ\n\nНазвание: '+p.name+
-  '\nКатегория: '+p.category+
-  '\nБренд: '+p.brand+
-  '\n\nОписание:\n'+(p.features||p.name)+
-  '\n\nПреимущества:\n'+(p.features||'Добавьте характеристики товара')+
-  '\n\nSEO-ключи:\n'+(p.keywords||p.name)+
-  '\n\nДля полноценной AI-генерации подключите сервер.\nОшибка: '+e.message);
- }
- saveHistory(currentText);
+const p=fields();
+
+if(!p.name){
+$('status').textContent='Укажите название товара';
+return;
+}
+
+$('status').textContent='Создаю карточку...';
+
+try{
+const r=await fetch(`${API_BASE}/api/generate`,{
+method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify(p)
+});
+
+const d=await r.json();
+
+if(!r.ok)throw new Error(d.error||'Ошибка сервера');
+
+show(d.text);
+
+}catch(e){
+show('ЧЕРНОВИК КАРТОЧКИ\n\nНазвание: '+p.name+
+'\nКатегория: '+p.category+
+'\nБренд: '+p.brand+
+'\n\nОписание:\n'+(p.features||p.name)+
+'\n\nПреимущества:\n'+(p.features||'Добавьте характеристики товара')+
+'\n\nSEO-ключи:\n'+(p.keywords||p.name)+
+'\n\nДля полноценной AI-генерации подключите сервер.\nОшибка: '+e.message);
+}
+
+await saveHistory(currentText);
 };
+
 $('photo').onchange=()=>{
- const file=$('photo').files[0];
- if(!file)return;
- if(file.size>8*1024*1024){$('status').textContent='Фото должно быть меньше 8 МБ';return}
- $('preview').src=URL.createObjectURL(file);
- $('preview').style.display='block';
+const file=$('photo').files[0];
+
+if(!file)return;
+
+if(file.size>8*1024*1024){
+$('status').textContent='Фото должно быть меньше 8 МБ';
+$('photo').value='';
+return;
+}
+
+$('preview').src=URL.createObjectURL(file);
+$('preview').style.display='block';
 };
+
 $('analyze').onclick=async()=>{
- const file=$('photo').files[0];
- if(!file){$('status').textContent='Сначала выберите фото';return}
- const reader=new FileReader();
- reader.onload=async()=>{
-  $('status').textContent='Анализирую фото...';
-  try{
-   const r=await fetch(`${API_BASE}/api/analyze-image`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...fields(),image:reader.result})});
-   const d=await r.json();
-   if(!r.ok)throw new Error(d.error||'Ошибка сервера');
-   show(d.analysis);
-  }catch(e){$('status').textContent='Не удалось выполнить AI-анализ: '+e.message}
- };
- reader.readAsDataURL(file);
+const file=$('photo').files[0];
+
+if(!file){
+$('status').textContent='Сначала выберите фото';
+return;
+}
+
+const reader=new FileReader();
+
+reader.onload=async()=>{
+$('status').textContent='Анализирую фото...';
+
+try{
+const r=await fetch(`${API_BASE}/api/analyze-image`,{
+method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({...fields(),image:reader.result})
+});
+
+const d=await r.json();
+
+if(!r.ok)throw new Error(d.error||'Ошибка сервера');
+
+show(d.analysis);
+
+}catch(e){
+$('status').textContent='Не удалось выполнить AI-анализ: '+e.message;
+}
 };
+
+reader.readAsDataURL(file);
+};
+
 $('copy').onclick=async()=>{
- try{await navigator.clipboard.writeText(currentText);$('status').textContent='Скопировано'}
- catch(e){$('status').textContent='Не удалось скопировать'}
+try{
+await navigator.clipboard.writeText(currentText);
+$('status').textContent='Скопировано';
+}catch(e){
+$('status').textContent='Не удалось скопировать';
+}
 };
+
 $('export').onclick=()=>{
- const a=document.createElement('a');
- a.href=URL.createObjectURL(new Blob([currentText],{type:'text/plain;charset=utf-8'}));
- a.download='card.txt';a.click();URL.revokeObjectURL(a.href);
+const a=document.createElement('a');
+
+a.href=URL.createObjectURL(
+new Blob([currentText],{type:'text/plain;charset=utf-8'})
+);
+
+a.download='card.txt';
+a.click();
+
+URL.revokeObjectURL(a.href);
 };
+
 $('clear').onclick=()=>{
- ['name','category','brand','features','audience','keywords'].forEach(id=>$(id).value='');
- $('result').textContent='';$('status').textContent='';
- $('photo').value='';$('preview').style.display='none';
- $('copy').hidden=true;$('export').hidden=true;
-};
-$('clearHistory').onclick=()=>{
- if(confirm('Удалить всю историю?')){
-  historyItems=[];localStorage.removeItem('cardHistory');renderHistory();
- }
-};
-$('signUpBtn').onclick = async () => {
-  if (!supabaseClient) return;
-  const email = $('authEmail').value.trim();
-  const password = $('authPassword').value;
+['name','category','brand','features','audience','keywords']
+.forEach(id=>$(id).value='');
 
-  if (!email || password.length < 6) {
-    $('authStatus').textContent = 'Введите email и пароль минимум из 6 символов';
-    return;
-  }
-
-  const { error } = await supabaseClient.auth.signUp({ email, password });
-  $('authStatus').textContent = error ? error.message : 'Регистрация успешна!';
+$('result').textContent='';
+$('status').textContent='';
+$('photo').value='';
+$('preview').style.display='none';
+$('copy').hidden=true;
+$('export').hidden=true;
 };
 
-$('signInBtn').onclick = async () => {
-  if (!supabaseClient) return;
-  const email = $('authEmail').value.trim();
-  const password = $('authPassword').value;
+$('clearHistory').onclick=async()=>{
+if(!confirm('Удалить всю историю?'))return;
 
-  const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
-  $('authStatus').textContent = error ? error.message : 'Вход выполнен!';
+const {data:{session}}=supabaseClient
+?await supabaseClient.auth.getSession()
+:{data:{session:null}};
+
+if(session){
+const {error}=await supabaseClient
+.from('card_history')
+.delete()
+.eq('user_id',session.user.id);
+
+if(error){
+$('status').textContent='Ошибка удаления: '+error.message;
+return;
+}
+
+await loadCloudHistory();
+
+}else{
+historyItems=[];
+localStorage.removeItem('cardHistory');
+renderHistory();
+}
 };
 
-$('signOutBtn').onclick = async () => {
-  if (!supabaseClient) return;
-  const { error } = await supabaseClient.auth.signOut();
-  $('authStatus').textContent = error ? error.message : 'Вы вышли из аккаунта';
+$('signUpBtn').onclick=async()=>{
+if(!supabaseClient)return;
+
+const email=$('authEmail').value.trim();
+const password=$('authPassword').value;
+
+if(!email||password.length<6){
+$('authStatus').textContent='Введите email и пароль минимум из 6 символов';
+return;
+}
+
+const {error}=await supabaseClient.auth.signUp({email,password});
+
+$('authStatus').textContent=error
+?error.message
+:'Регистрация успешна!';
 };
- initSupabase();
- renderHistory();
+
+$('signInBtn').onclick=async()=>{
+if(!supabaseClient)return;
+
+const email=$('authEmail').value.trim();
+const password=$('authPassword').value;
+
+const {error}=await supabaseClient.auth.signInWithPassword({
+email,
+password
+});
+
+$('authStatus').textContent=error
+?error.message
+:'Вход выполнен!';
+};
+
+$('signOutBtn').onclick=async()=>{
+if(!supabaseClient)return;
+
+const {error}=await supabaseClient.auth.signOut();
+
+$('authStatus').textContent=error
+?error.message
+:'Вы вышли из аккаунта';
+};
+
+renderHistory();
+initSupabase();
 </script>
 </body>
 </html>
