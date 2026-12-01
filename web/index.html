@@ -166,7 +166,10 @@ title.textContent=item.date||'Сохранённая карточка';
 const open=document.createElement('button');
 open.className='secondary';
 open.textContent='Открыть';
-open.onclick=()=>show(item.text);
+open.onclick=()=>{
+showPage('create');
+show(item.text);
+};
 
 const del=document.createElement('button');
 del.className='secondary';
