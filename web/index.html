@@ -391,11 +391,96 @@ function show(text){
  $('export').hidden=false;
  $('status').textContent='';
 }
-function saveHistory(text){
- historyItems.unshift({text, date:new Date().toLocaleString('ru-RU')});
- historyItems=historyItems.slice(0,30);
- localStorage.setItem('cardHistory',JSON.stringify(historyItems));
- renderHistory();
+async function loadCloudHistory(){
+  if (!supabaseClient) return;
+
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  if (!session) return;
+
+  const { data, error } = await supabaseClient
+    .from('card_history')
+    .select('id, text, created_at')
+    .order('created_at', { ascending: false })
+    .limit(30);
+
+  if (error) {
+    $('authStatus').textContent = 'Ошибка загрузки истории: ' + error.message;
+    return;
+  }
+
+  historyItems = (data || []).map(item => ({
+    id: item.id,
+    text: item.text,
+    date: new Date(item.created_at).toLocaleString('ru-RU')
+  }));
+
+  renderHistory();
+}
+
+async function saveHistory(text){
+  if (!supabaseClient) return;
+
+  const { data: { session } } = await supabaseClient.auth.getSession();
+
+  if (!session) return;
+
+  const { error } = await supabaseClient
+    .from('card_history')
+    .insert({
+      user_id: session.user.id,
+      text: text
+    });
+
+  if (error) {
+    $('status').textContent = 'Ошибка сохранения: ' + error.message;
+    return;
+  }
+
+  await loadCloudHistory();
+}
+
+function renderHistory(){
+  $('history').innerHTML = '';
+
+  if (!historyItems.length) {
+    $('history').textContent = 'Пока нет сохранённых карточек';
+    return;
+  }
+
+  historyItems.forEach((item, index) => {
+    const div = document.createElement('div');
+    div.className = 'item';
+
+    const title = document.createElement('div');
+    title.textContent = item.date;
+
+    const open = document.createElement('button');
+    open.className = 'secondary';
+    open.textContent = 'Открыть';
+    open.onclick = () => show(item.text);
+
+    const del = document.createElement('button');
+    del.className = 'secondary';
+    del.textContent = 'Удалить';
+
+    del.onclick = async () => {
+      const { error } = await supabaseClient
+        .from('card_history')
+        .delete()
+        .eq('id', item.id);
+
+      if (error) {
+        $('status').textContent = 'Ошибка удаления: ' + error.message;
+        return;
+      }
+
+      await loadCloudHistory();
+    };
+
+    div.append(title, open, del);
+    $('history').append(div);
+  });
+}
 }
 function renderHistory(){
  $('history').innerHTML='';
