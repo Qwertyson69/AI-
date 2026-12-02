@@ -342,7 +342,12 @@ async function saveHistory(text, form) {
   }
 
   if (error) {
-    $('status').textContent = 'Ошибка сохранения: ' + error.message;
+    console.warn('Не удалось сохранить в облако, сохраняю локально:', error.message);
+    historyItems.unshift({ text, date: new Date().toLocaleString('ru-RU'), form: form || null });
+    historyItems = historyItems.slice(0, 30);
+    localStorage.setItem('cardHistory', JSON.stringify(historyItems));
+    renderHistory();
+    $('status').textContent = 'Сохранено на устройстве (облако недоступно).';
     return;
   }
   await loadCloudHistory();
