@@ -229,6 +229,18 @@ function renderHistory() {
   });
 }
 
+function isMissingFormColumn(error) {
+  if (!error) return false;
+  const code = error.code || '';
+  const msg = String(error.message || '');
+  return (
+    code === 'PGRST204' ||
+    code === '42703' ||
+    /could not find the 'form' column/i.test(msg) ||
+    /column .*form.* does not exist/i.test(msg)
+  );
+}
+
 async function loadCloudHistory() {
   if (!supabaseClient) return;
   let session;
@@ -247,7 +259,7 @@ async function loadCloudHistory() {
     .order('created_at', { ascending: false })
     .limit(30);
 
-  if (error && /column .*form.* does not exist/i.test(error.message)) {
+  if (error && isMissingFormColumn(error)) {
     ({ data, error } = await supabaseClient
       .from('card_history')
       .select('id,text,created_at')
@@ -303,7 +315,7 @@ async function migrateLocalToCloud(session) {
         .from('card_history')
         .insert(payload);
 
-      if (error && /column .*form.* does not exist/i.test(error.message)) {
+      if (error && isMissingFormColumn(error)) {
         ({ error } = await supabaseClient
           .from('card_history')
           .insert({ user_id: session.user.id, text: item.text }));
@@ -365,7 +377,7 @@ async function saveHistory(text, form) {
 
   let { error } = await supabaseClient.from('card_history').insert(payload);
 
-  if (error && /column .*form.* does not exist/i.test(error.message)) {
+  if (error && isMissingFormColumn(error)) {
     ({ error } = await supabaseClient.from('card_history').insert({ user_id: session.user.id, text }));
   }
 
