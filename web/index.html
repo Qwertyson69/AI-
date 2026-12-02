@@ -233,12 +233,12 @@ function isMissingFormColumn(error) {
   if (!error) return false;
   const code = error.code || '';
   const msg = String(error.message || '');
-  return (
-    code === 'PGRST204' ||
-    code === '42703' ||
-    /could not find the 'form' column/i.test(msg) ||
-    /column .*form.* does not exist/i.test(msg)
-  );
+  const missingFormMsg =
+    /could not find the ['"]?form['"]? column/i.test(msg) ||
+    /column ['"]?form['"]? does not exist/i.test(msg);
+  const codeWithForm =
+    (code === 'PGRST204' || code === '42703') && /form/i.test(msg);
+  return missingFormMsg || codeWithForm;
 }
 
 async function loadCloudHistory() {
