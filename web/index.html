@@ -231,7 +231,13 @@ function renderHistory() {
 
 async function loadCloudHistory() {
   if (!supabaseClient) return;
-  const { data: { session } } = await supabaseClient.auth.getSession();
+  let session;
+  try {
+    ({ data: { session } } = await supabaseClient.auth.getSession());
+  } catch (e) {
+    console.warn('Не удалось получить сессию для загрузки истории:', e.message);
+    return;
+  }
   if (!session) return;
 
   let { data, error } = await supabaseClient
@@ -290,12 +296,18 @@ async function migrateLocalToCloud(session) {
     if (!unsynced.length) return;
 
     for (const item of unsynced) {
-      const { error } = await supabaseClient
+      const payload = { user_id: session.user.id, text: item.text };
+      if (item.form) payload.form = item.form;
+
+      let { error } = await supabaseClient
         .from('card_history')
-        .insert({
-          user_id: session.user.id,
-          text: item.text
-        });
+        .insert(payload);
+
+      if (error && /column .*form.* does not exist/i.test(error.message)) {
+        ({ error } = await supabaseClient
+          .from('card_history')
+          .insert({ user_id: session.user.id, text: item.text }));
+      }
 
       if (error) {
         console.error('Ошибка переноса карточки:', error);
@@ -332,8 +344,13 @@ async function saveHistory(text, form) {
     return;
   }
 
-  const { data: { session } } = await supabaseClient.auth.getSession();
-
+  let session;
+  try {
+    ({ data: { session } } = await supabaseClient.auth.getSession());
+  } catch (e) {
+    console.warn('Не удалось получить сессию, сохраняю локально:', e.message);
+    session = null;
+  }
 
   if (!session) {
     historyItems.unshift({ text, date: new Date().toLocaleString('ru-RU'), form: form || null });

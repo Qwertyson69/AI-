@@ -48,6 +48,18 @@ const API_BASE_URL = 'https://api.giga.chat/v1';
 let cachedToken = null;
 let tokenExpiresAt = 0;
 
+const FETCH_TIMEOUT_MS = 60_000;
+
+async function fetchWithTimeout(url, options = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 app.get('/api/config', (_req, res) => {
   res.json({
     supabaseUrl: process.env.SUPABASE_URL || '',
@@ -70,7 +82,7 @@ async function getAccessToken() {
     return cachedToken;
   }
 
-  const response = await fetch(OAUTH_URL, {
+  const response = await fetchWithTimeout(OAUTH_URL, {
     method: 'POST',
     headers: {
       Authorization: `Basic ${GIGACHAT_AUTH_KEY}`,
@@ -102,7 +114,7 @@ async function getAccessToken() {
 async function gigachatRequest(path, options = {}) {
   const token = await getAccessToken();
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await fetchWithTimeout(`${API_BASE_URL}${path}`, {
     ...options,
     headers: {
       Authorization: `Bearer ${token}`,
