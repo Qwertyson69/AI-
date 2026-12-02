@@ -1,5 +1,7 @@
 node_modules/
 .env
+*.crt
 android/
-.DS_Store
+dist/
 *.log
+.DS_Store

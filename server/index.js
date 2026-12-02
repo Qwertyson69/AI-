@@ -4,15 +4,37 @@ const express = require('express');
 const cors = require('cors');
 const crypto = require('crypto');
 
+const rateLimit = require('express-rate-limit');
+
 const app = express();
 const path = require('path');
+
+const ALLOWED_ORIGINS = [
+  'https://cardmaker-ai.onrender.com',
+  'capacitor://localhost',
+  'http://localhost:3000'
+];
+
+const apiLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false
+});
 
 app.use(express.static(path.join(__dirname, '../web')));
 
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, '../web/index.html'));
 });
-app.use(cors());
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || ALLOWED_ORIGINS.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error('Not allowed by CORS'));
+  }
+}));
 app.use(express.json({ limit: '20mb' }));
 
 const PORT = Number(process.env.PORT || 3000);
@@ -122,7 +144,7 @@ async function askAI(messages, model = GIGACHAT_MODEL) {
   return answer;
 }
 
-app.post('/api/generate', async (req, res) => {
+app.post('/api/generate', apiLimiter, async (req, res) => {
   try {
     const p = req.body || {};
 
@@ -165,12 +187,12 @@ app.post('/api/generate', async (req, res) => {
   } catch (error) {
     console.error('Ошибка генерации карточки:', error.message);
     res.status(502).json({
-      error: error.message || 'Не удалось создать карточку через GigaChat'
+      error: 'Не удалось создать карточку. Попробуйте позже.'
     });
   }
 });
 
-app.post('/api/analyze-image', async (req, res) => {
+app.post('/api/analyze-image', apiLimiter, async (req, res) => {
   try {
     const { image, ...p } = req.body || {};
 
@@ -217,7 +239,7 @@ app.post('/api/analyze-image', async (req, res) => {
           'Отдельно перечисли видимые особенности, цвет, форму, комплектацию (только если она видна) и идеи для описания карточки.',
           'Ответ дай на русском языке.'
         ].join(' '),
-        attachments: [uploadData.id]
+        attachments: [{ id: uploadData.id }]
       }
     ], 'GigaChat-2-Pro');
 
@@ -225,7 +247,7 @@ app.post('/api/analyze-image', async (req, res) => {
   } catch (error) {
     console.error('Ошибка анализа фото:', error.message);
     res.status(502).json({
-      error: error.message || 'Не удалось проанализировать фотографию через GigaChat'
+      error: 'Не удалось проанализировать фото. Попробуйте позже.'
     });
   }
 });

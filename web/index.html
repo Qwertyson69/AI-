@@ -1,10 +1,6 @@
 <!DOCTYPE html>
 <html lang="ru">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#171f3d">
-<meta name="mobile-web-app-capable" content="yes">
+<-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Карточка AI</title>
@@ -102,6 +98,7 @@ h3{margin-top:0;font-size:20px}
 <input id="authPassword" type="password" placeholder="Минимум 8 символов" autocomplete="current-password">
 <button class="primary" id="signUpBtn">Создать аккаунт</button>
 <button class="secondary" id="signInBtn">Войти</button>
+<button class="secondary" id="resetPwdBtn">Забыли пароль?</button>
 </div>
 <div class="card" id="accountInfo" style="display:none">
 <h3>Мой аккаунт</h3>
@@ -122,7 +119,7 @@ h3{margin-top:0;font-size:20px}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const API_BASE = 'https://cardmaker-ai.onrender.com';
+const API_BASE = '';
 const $ = id => document.getElementById(id);
 
 let currentText = '';
@@ -198,6 +195,7 @@ function renderHistory() {
         b.classList.toggle('active', i === 1);
       });
       show(item.text);
+      if (item.form) restoreFields(item.form);
     };
 
     const del = document.createElement('button');
@@ -249,42 +247,74 @@ async function loadCloudHistory() {
   historyItems = (data || []).map(item => ({
     id: item.id,
     text: item.text,
-    date: new Date(item.created_at).toLocaleString('ru-RU')
+    date: new Date(item.created_at).toLocaleString('ru-RU'),
+    form: item.form || null
   }));
   renderHistory();
 }
 
 async function migrateLocalToCloud(session) {
-  if (migrationRunning || !session) return;
+  if (migrationRunning || !session || !supabaseClient) return;
+
   migrationRunning = true;
+
   try {
-    let local = [];
+    let local;
+
     try {
       local = JSON.parse(localStorage.getItem('cardHistory') || '[]');
-    } catch(e) { local = []; }
+    } catch (e) {
+      console.warn('Не удалось прочитать локальную историю:', e);
+      return;
+    }
 
-    const unsynced = local.filter(i => !i.id && i.text);
+    if (!Array.isArray(local)) {
+      console.warn('Локальная история имеет неверный формат');
+      return;
+    }
+
+    const remaining = [...local];
+    const unsynced = remaining.filter(item => !item.id && item.text);
+
     if (!unsynced.length) return;
 
     for (const item of unsynced) {
-      await supabaseClient.from('card_history').insert({
-        user_id: session.user.id,
-        text: item.text
-      });
+      const { error } = await supabaseClient
+        .from('card_history')
+        .insert({
+          user_id: session.user.id,
+          text: item.text
+        });
+
+      if (error) {
+        console.error('Ошибка переноса карточки:', error);
+        showHistoryError('Не удалось перенести всю историю. Остаток сохранён на устройстве.');
+        break;
+      }
+
+      const index = remaining.indexOf(item);
+
+      if (index !== -1) {
+        remaining.splice(index, 1);
+      }
+
+      localStorage.setItem('cardHistory', JSON.stringify(remaining));
     }
-    localStorage.removeItem('cardHistory');
-  } catch(e) {
-    console.warn('Не удалось перенести локальную историю:', e);
+
+  } catch (e) {
+    console.error('Ошибка переноса истории:', e);
+    showHistoryError('Ошибка переноса. История сохранена на устройстве.');
   } finally {
     migrationRunning = false;
   }
 }
 
-async function saveHistory(text) {
+
+async function saveHistory(text, form) {
   if (!text) return;
 
   if (!supabaseClient) {
-    historyItems.unshift({ text, date: new Date().toLocaleString('ru-RU') });
+    historyItems.unshift({ text, date: new Date().toLocaleString('ru-RU'), form: form || null });
     historyItems = historyItems.slice(0, 30);
     localStorage.setItem('cardHistory', JSON.stringify(historyItems));
     renderHistory();
@@ -293,18 +323,23 @@ async function saveHistory(text) {
 
   const { data: { session } } = await supabaseClient.auth.getSession();
 
+
   if (!session) {
-    historyItems.unshift({ text, date: new Date().toLocaleString('ru-RU') });
+    historyItems.unshift({ text, date: new Date().toLocaleString('ru-RU'), form: form || null });
     historyItems = historyItems.slice(0, 30);
     localStorage.setItem('cardHistory', JSON.stringify(historyItems));
     renderHistory();
     return;
   }
 
-  const { error } = await supabaseClient.from('card_history').insert({
-    user_id: session.user.id,
-    text: text
-  });
+  const payload = { user_id: session.user.id, text };
+  if (form) payload.form = form;
+
+  let { error } = await supabaseClient.from('card_history').insert(payload);
+
+  if (error && /column .*form.* does not exist/i.test(error.message)) {
+    ({ error } = await supabaseClient.from('card_history').insert({ user_id: session.user.id, text }));
+  }
 
   if (error) {
     $('status').textContent = 'Ошибка сохранения: ' + error.message;
@@ -359,6 +394,17 @@ function fields() {
     audience: $('audience').value.trim(),
     keywords: $('keywords').value.trim()
   };
+}
+
+function restoreFields(form) {
+  if (!form) return;
+  if (form.market) $('market').value = form.market;
+  if (form.name) $('name').value = form.name;
+  if (form.category) $('category').value = form.category;
+  if (form.brand) $('brand').value = form.brand;
+  if (form.features) $('features').value = form.features;
+  if (form.audience) $('audience').value = form.audience;
+  if (form.keywords) $('keywords').value = form.keywords;
 }
 
 function show(text) {
@@ -438,7 +484,7 @@ $('generate').onclick = async () => {
     $('generate').textContent = 'Создать карточку';
   }
 
-  if (success && currentText) await saveHistory(currentText);
+  if (success && currentText) await saveHistory(currentText, p);
 };
 
 $('photo').onchange = () => {
@@ -490,7 +536,7 @@ $('analyze').onclick = async () => {
     $('analyze').textContent = 'Анализ фото';
   }
 
-  if (success && currentText) await saveHistory(currentText);
+  if (success && currentText) await saveHistory(currentText, fields());
 };
 
 $('copy').onclick = async () => {
@@ -617,6 +663,22 @@ $('signInBtn').onclick = async () => {
   } finally {
     $('signInBtn').disabled = false;
     $('signInBtn').textContent = 'Войти';
+  }
+};
+
+$('resetPwdBtn').onclick = async () => {
+  if (!supabaseClient) return;
+  const email = $('authEmail').value.trim();
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    $('authStatus').textContent = 'Введите корректный email';
+    return;
+  }
+  $('resetPwdBtn').disabled = true;
+  try {
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email);
+    $('authStatus').textContent = error ? authError(error.message) : 'Ссылка для сброса пароля отправлена на почту';
+  } finally {
+    $('resetPwdBtn').disabled = false;
   }
 };
 
