@@ -234,12 +234,21 @@ async function loadCloudHistory() {
   const { data: { session } } = await supabaseClient.auth.getSession();
   if (!session) return;
 
-  const { data, error } = await supabaseClient
+  let { data, error } = await supabaseClient
     .from('card_history')
-    .select('id,text,created_at')
+    .select('id,text,created_at,form')
     .eq('user_id', session.user.id)
     .order('created_at', { ascending: false })
     .limit(30);
+
+  if (error && /column .*form.* does not exist/i.test(error.message)) {
+    ({ data, error } = await supabaseClient
+      .from('card_history')
+      .select('id,text,created_at')
+      .eq('user_id', session.user.id)
+      .order('created_at', { ascending: false })
+      .limit(30));
+  }
 
   if (error) {
     showHistoryError('Ошибка загрузки истории: ' + error.message);
