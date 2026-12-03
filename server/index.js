@@ -148,7 +148,9 @@ async function askAI(messages, model = GIGACHAT_MODEL) {
 
   if (!response.ok) {
     const details = data.message || data.error?.message || data.error_description || '';
-    throw new Error(`Ошибка GigaChat (${response.status}). ${details}`.trim());
+    const err = new Error(`Ошибка GigaChat (${response.status}). ${details}`.trim());
+    err.status = response.status;
+    throw err;
   }
 
   const answer = data.choices?.[0]?.message?.content;
@@ -206,6 +208,7 @@ app.post('/api/generate', apiLimiter, async (req, res) => {
 });
 
 app.post('/api/analyze-image', apiLimiter, async (req, res) => {
+  let stage = 'validate';
   try {
     const { image, ...p } = req.body || {};
 
@@ -238,10 +241,13 @@ app.post('/api/analyze-image', apiLimiter, async (req, res) => {
     const uploadData = await uploadResponse.json().catch(() => ({}));
     if (!uploadResponse.ok || !uploadData.id) {
       const details = uploadData.message || uploadData.error?.message || '';
-      throw new Error(`Не удалось загрузить фото в GigaChat (${uploadResponse.status}). ${details}`.trim());
+      const err = new Error(`Не удалось загрузить фото в GigaChat (${uploadResponse.status}). ${details}`.trim());
+      err.status = uploadResponse.status;
+      throw err;
     }
 
-        const analysis = await askAI([
+    stage = 'analyze';
+    const analysis = await askAI([
       {
         role: 'user',
         content: [
@@ -252,16 +258,15 @@ app.post('/api/analyze-image', apiLimiter, async (req, res) => {
           'Отдельно перечисли видимые особенности, цвет, форму, комплектацию (только если она видна) и идеи для описания карточки.',
           'Ответ дай на русском языке.'
         ].join(' '),
-        attachments: [{ id: uploadData.id }]
+        attachments: [uploadData.id]
       }
     ], 'GigaChat-2-Pro');
 
     res.json({ analysis });
   } catch (error) {
-    console.error('Ошибка анализа фото:', error.message);
-    res.status(502).json({
-      error: 'Не удалось проанализировать фото. Попробуйте позже.'
-    });
+    console.error(`Ошибка анализа фото (этап: ${stage}):`, error.message);
+    const status = Number.isInteger(error.status) && error.status >= 400 ? error.status : 502;
+    res.status(status).json({ error: error.message });
   }
 });
 
