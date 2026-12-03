@@ -12,7 +12,8 @@ const path = require('path');
 const ALLOWED_ORIGINS = [
   'https://cardmaker-ai.onrender.com',
   'capacitor://localhost',
-  'http://localhost:3000'
+  'http://localhost:3000',
+  'https://localhost'
 ];
 
 const apiLimiter = rateLimit({
