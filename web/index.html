@@ -121,7 +121,7 @@ h3{margin-top:0;font-size:20px}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const API_BASE = '';
+const API_BASE = 'https://cardmaker-ai.onrender.com';
 const $ = id => document.getElementById(id);
 
 let currentText = '';
@@ -512,17 +512,7 @@ $('generate').onclick = async () => {
     show(d.text);
     success = true;
   } catch(e) {
-    show(
-      'ЧЕРНОВИК КАРТОЧКИ\n\n' +
-      'Название: ' + p.name + '\n' +
-      'Категория: ' + p.category + '\n' +
-      'Бренд: ' + p.brand + '\n\n' +
-      'Описание:\n' + (p.features || p.name) + '\n\n' +
-      'Преимущества:\n' + (p.features || 'Добавьте характеристики товара') + '\n\n' +
-      'SEO-ключи:\n' + (p.keywords || p.name) + '\n\n' +
-      'Для полноценной AI-генерации подключите сервер.\n' +
-      'Ошибка: ' + e.message
-    );
+    $('status').textContent = 'Не удалось создать карточку: ' + e.message;
   } finally {
     isGenerating = false;
     $('generate').disabled = false;
