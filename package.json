@@ -5,7 +5,7 @@
   "description": "Карточка AI — приложение для создания карточек товаров",
   "scripts": {
     "start": "node server/index.js",
-    "test": "node tests/is-missing-form-column.test.js && node tests/app-config.test.js && node tests/image-analysis.test.js",
+    "test": "node tests/is-missing-form-column.test.js && node tests/app-config.test.js && node tests/image-analysis.test.js && node tests/proxy-rate-limit.test.js",
     "cap:add:android": "cap add android",
     "cap:sync": "cap sync android"
   },
